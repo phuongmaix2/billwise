@@ -132,6 +132,8 @@ export default function GroupDetailsScreen() {
         useState<UserResponse | null>(null);
     const [removingMemberId, setRemovingMemberId] =
         useState<number | null>(null);
+    const [removingExpenseId, setRemovingExpenseId] =
+        useState<number | null>(null);
     const [isDeletingGroup, setIsDeletingGroup] =
         useState(false);
 
@@ -288,6 +290,59 @@ export default function GroupDetailsScreen() {
                     style: "destructive",
                     onPress: () => {
                         void removeMember(member);
+                    },
+                },
+            ]
+        );
+    };
+
+    const deleteExpense = async (
+        expense: ExpenseResponse
+    ) => {
+        if (!id) {
+            Alert.alert("Error", "Group ID is missing.");
+            return;
+        }
+
+        setRemovingExpenseId(expense.id);
+
+        try {
+            await apiRequest<void>(
+                `/api/v1/groups/${id}/expenses/${expense.id}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            await loadGroupData();
+        } catch (error) {
+            Alert.alert(
+                "Could not delete expense",
+                error instanceof Error
+                    ? error.message
+                    : "Please try again."
+            );
+        } finally {
+            setRemovingExpenseId(null);
+        }
+    };
+
+    const confirmDeleteExpense = (
+        expense: ExpenseResponse
+    ) => {
+        Alert.alert(
+            "Delete expense",
+            `Delete ${expense.description}? This action cannot be undone.`,
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: () => {
+                        void deleteExpense(expense);
                     },
                 },
             ]
@@ -642,6 +697,27 @@ export default function GroupDetailsScreen() {
                         <Text>Category: {item.category}</Text>
                         <Text>Date: {item.expenseDate}</Text>
                         <Text>Split: {item.splitMethod}</Text>
+
+                        {isCurrentUserOwner ||
+                        item.creatorUsername === currentUser?.username ? (
+                            <View style={styles.expenseActions}>
+                                {removingExpenseId === item.id ? (
+                                    <ActivityIndicator
+                                        size="small"
+                                        color="#dc2626"
+                                    />
+                                ) : (
+                                    <Button
+                                        title="Delete"
+                                        color="#dc2626"
+                                        disabled={removingExpenseId !== null}
+                                        onPress={() =>
+                                            confirmDeleteExpense(item)
+                                        }
+                                    />
+                                )}
+                            </View>
+                        ) : null}
                     </View>
                 )}
             />
@@ -693,6 +769,10 @@ const styles = StyleSheet.create({
         fontSize: 17,
         color: "#2563eb",
         marginVertical: 6,
+    },
+    expenseActions: {
+        alignItems: "flex-end",
+        marginTop: 10,
     },
     sectionTitle: {
         fontSize: 20,
