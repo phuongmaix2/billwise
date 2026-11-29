@@ -136,6 +136,8 @@ export default function GroupDetailsScreen() {
         useState<number | null>(null);
     const [isDeletingGroup, setIsDeletingGroup] =
         useState(false);
+    const [settlingDebtKey, setSettlingDebtKey] =
+        useState<string | null>(null);
 
     const loadGroupData = useCallback(async () => {
         if (!id) {
@@ -398,6 +400,63 @@ export default function GroupDetailsScreen() {
         );
     };
 
+    const settleDebt = async (debt: DebtSuggestion) => {
+        if (!id) {
+            return;
+        }
+
+        const debtKey = `${debt.from}-${debt.to}`;
+        setSettlingDebtKey(debtKey);
+
+        try {
+            await apiRequest(
+                `/api/v1/groups/${id}/settlements`,
+                {
+                    method: "POST",
+                    body: JSON.stringify({
+                        payerUsername: debt.from,
+                        payeeUsername: debt.to,
+                        amount: Number(
+                            debt.amount.toFixed(2)
+                        ),
+                    }),
+                }
+            );
+
+            await loadGroupData();
+        } catch (caughtError) {
+            Alert.alert(
+                "Could not settle debt",
+                caughtError instanceof Error
+                    ? caughtError.message
+                    : "Please try again."
+            );
+        } finally {
+            setSettlingDebtKey(null);
+        }
+    };
+
+    const confirmSettleDebt = (
+        debt: DebtSuggestion
+    ) => {
+        Alert.alert(
+            "Mark as settled?",
+            `${debt.from} paid ${debt.to} ${debt.amount.toFixed(2)} ${currency || "EUR"}.`,
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+                {
+                    text: "Mark as settled",
+                    onPress: () => {
+                        void settleDebt(debt);
+                    },
+                },
+            ]
+        );
+    };
+
     useFocusEffect(
         useCallback(() => {
             void loadGroupData();
@@ -616,6 +675,29 @@ export default function GroupDetailsScreen() {
                                                 {debt.amount.toFixed(2)}{" "}
                                                 {currency || "EUR"}
                                             </Text>
+                                            {(
+                                                isCurrentUserOwner ||
+                                                debt.from === currentUser?.username ||
+                                                debt.to === currentUser?.username
+                                            ) && (
+                                                    <View style={styles.settleButton}>
+                                                        {settlingDebtKey ===
+                                                            `${debt.from}-${debt.to}` ? (
+                                                            <ActivityIndicator
+                                                                size="small"
+                                                                color="#2563eb"
+                                                            />
+                                                        ) : (
+                                                            <Button
+                                                                title="Mark as settled"
+                                                                disabled={settlingDebtKey !== null}
+                                                                onPress={() =>
+                                                                    confirmSettleDebt(debt)
+                                                                }
+                                                            />
+                                                        )}
+                                                    </View>
+                                                )}
                                         </View>
                                     ))
                                 )}
@@ -920,6 +1002,9 @@ const styles = StyleSheet.create({
     expenseMeta: {
         color: "#6b7280",
         marginTop: 3,
+    },
+    settleButton: {
+        marginTop: 10,
     },
 });
 
