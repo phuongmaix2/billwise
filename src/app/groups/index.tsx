@@ -9,10 +9,16 @@ import {
     TextInput,
     Pressable,
     Alert,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
 } from "react-native";
 
 import { apiRequest } from "../../services/api";
 import { router, Stack, useFocusEffect } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { theme } from "../../theme";
 
 type GroupResponse = {
     id: number;
@@ -33,6 +39,7 @@ export default function GroupsScreen() {
     const [formError, setFormError] = useState("");
     const [isCreating, setIsCreating] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
 
     const loadGroups = useCallback(async () => {
         setError("");
@@ -86,6 +93,7 @@ export default function GroupsScreen() {
 
             setGroupName("");
             setDescription("");
+            setIsCreateModalVisible(false);
         } catch (error) {
             setFormError(
                 error instanceof Error
@@ -146,162 +154,467 @@ export default function GroupsScreen() {
     }
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView
+            style={styles.screen}
+            edges={["top", "left", "right"]}
+        >
             <Stack.Screen
-                options={{
-                    title: "My Groups",
-                    headerRight: () =>
-                        isLoggingOut ? (
-                            <ActivityIndicator
-                                size="small"
-                                color="#2563eb"
-                            />
-                        ) : (
-                            <Button title="Log Out" onPress={logout} />
-                        ),
-                }}
+                options={{ headerShown: false }}
             />
+
+            <View style={styles.header}>
+                <Text style={styles.title}>My groups</Text>
+
+                <View style={styles.headerActions}>
+                    <Pressable
+                        accessibilityRole="button"
+                        style={({ pressed }) => [
+                            styles.addButton,
+                            pressed && styles.addButtonPressed,
+                        ]}
+                        onPress={() =>
+                            setIsCreateModalVisible(true)
+                        }
+                    >
+                        <Text style={styles.addButtonText}>+</Text>
+                    </Pressable>
+                </View>
+            </View>
+
             <FlatList
                 data={groups}
+                keyExtractor={(item) => String(item.id)}
                 contentContainerStyle={styles.list}
-                keyExtractor={(item) => item.id.toString()}
                 contentInsetAdjustmentBehavior="automatic"
-                keyboardShouldPersistTaps="handled"
-                ListHeaderComponent={
-                    <View style={styles.form}>
-                        <Text style={styles.formTitle}>Create Group</Text>
-
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Group name"
-                            value={groupName}
-                            onChangeText={setGroupName}
-                        />
-
-                        <TextInput
-                            style={[styles.input, styles.descriptionInput]}
-                            placeholder="Description (optional)"
-                            multiline
-                            value={description}
-                            onChangeText={setDescription}
-                        />
-
-                        {formError ? (
-                            <Text style={styles.formError}>{formError}</Text>
-                        ) : null}
-
-                        {isCreating ? (
-                            <ActivityIndicator color="#2563eb" />
-                        ) : (
-                            <Button title="Create Group" onPress={createGroup} />
-                        )}
-                    </View>
-                }
                 ListEmptyComponent={
-                    <Text style={styles.empty}>You have no groups yet.</Text>
+                    <View style={styles.emptyCard}>
+                        <Text style={styles.emptyTitle}>
+                            No groups yet
+                        </Text>
+                        <Text style={styles.emptyText}>
+                            Create your first group to start
+                            sharing expenses.
+                        </Text>
+                    </View>
                 }
                 renderItem={({ item }) => (
                     <Pressable
-                        style={styles.card}
+                        style={({ pressed }) => [
+                            styles.card,
+                            pressed && styles.cardPressed,
+                        ]}
                         onPress={() =>
                             router.push({
                                 pathname: "/groups/[id]",
                                 params: {
-                                    id: item.id.toString(),
+                                    id: String(item.id),
                                     name: item.name,
                                     currency: item.baseCurrency,
                                 },
                             })
                         }
                     >
-                        <Text style={styles.groupName}>{item.name}</Text>
-
-                        {item.description ? (
-                            <Text style={styles.description}>
-                                {item.description}
+                        <View style={styles.groupInfo}>
+                            <Text
+                                style={styles.groupName}
+                                numberOfLines={1}
+                            >
+                                {item.name}
                             </Text>
-                        ) : null}
 
-                        <Text>Currency: {item.baseCurrency}</Text>
-                        <Text>Owner: {item.ownerUsername}</Text>
+                            <Text
+                                style={styles.description}
+                                numberOfLines={1}
+                            >
+                                {item.description ||
+                                    `Owned by ${item.ownerUsername}`}
+                            </Text>
+                        </View>
+
+                        <View style={styles.currencyBadge}>
+                            <Text style={styles.currencyBadgeText}>
+                                {item.baseCurrency}
+                            </Text>
+                        </View>
                     </Pressable>
-                )
-                }
+                )}
             />
-        </View >
+            <View style={styles.footer}>
+                <Pressable
+                    disabled={isLoggingOut}
+                    style={styles.logoutButton}
+                    onPress={() => {
+                        void logout();
+                    }}
+                >
+                    {isLoggingOut ? (
+                        <ActivityIndicator
+                            size="small"
+                            color={theme.colors.danger}
+                        />
+                    ) : (
+                        <Text style={styles.logoutText}>
+                            Log out
+                        </Text>
+                    )}
+                </Pressable>
+            </View>
+
+            <Modal
+                visible={isCreateModalVisible}
+                animationType="slide"
+                presentationStyle="pageSheet"
+                onRequestClose={() => {
+                    if (!isCreating) {
+                        setIsCreateModalVisible(false);
+                    }
+                }}
+            >
+                <SafeAreaView style={styles.modalScreen}>
+                    <KeyboardAvoidingView
+                        style={styles.modalKeyboardView}
+                        behavior={
+                            Platform.OS === "ios"
+                                ? "padding"
+                                : undefined
+                        }
+                    >
+                        <View style={styles.modalHeader}>
+                            <Pressable
+                                disabled={isCreating}
+                                onPress={() =>
+                                    setIsCreateModalVisible(false)
+                                }
+                                style={styles.closeButton}
+                            >
+                                <Text style={styles.closeButtonText}>
+                                    ×
+                                </Text>
+                            </Pressable>
+
+                            <Text style={styles.modalTitle}>
+                                New group
+                            </Text>
+
+                            <View style={styles.headerPlaceholder} />
+                        </View>
+
+                        <ScrollView
+                            contentContainerStyle={
+                                styles.modalContent
+                            }
+                            keyboardShouldPersistTaps="handled"
+                        >
+                            <Text style={styles.label}>
+                                Group name
+                            </Text>
+                            <TextInput
+                                style={styles.input}
+                                placeholder="For example: Rome trip"
+                                placeholderTextColor={
+                                    theme.colors.muted
+                                }
+                                value={groupName}
+                                onChangeText={setGroupName}
+                                editable={!isCreating}
+                            />
+
+                            <Text style={styles.label}>
+                                Description
+                            </Text>
+                            <TextInput
+                                style={[
+                                    styles.input,
+                                    styles.descriptionInput,
+                                ]}
+                                placeholder="Optional description"
+                                placeholderTextColor={
+                                    theme.colors.muted
+                                }
+                                multiline
+                                value={description}
+                                onChangeText={setDescription}
+                                editable={!isCreating}
+                            />
+
+                            <Text style={styles.label}>
+                                Currency
+                            </Text>
+                            <View style={styles.readonlyField}>
+                                <Text style={styles.readonlyText}>
+                                    EUR
+                                </Text>
+                            </View>
+
+                            {formError ? (
+                                <Text style={styles.formError}>
+                                    {formError}
+                                </Text>
+                            ) : null}
+
+                            <Pressable
+                                disabled={isCreating}
+                                onPress={() => {
+                                    void createGroup();
+                                }}
+                                style={({ pressed }) => [
+                                    styles.primaryButton,
+                                    pressed &&
+                                    styles.primaryButtonPressed,
+                                    isCreating &&
+                                    styles.disabledButton,
+                                ]}
+                            >
+                                {isCreating ? (
+                                    <ActivityIndicator
+                                        color="#FFFFFF"
+                                    />
+                                ) : (
+                                    <Text
+                                        style={
+                                            styles.primaryButtonText
+                                        }
+                                    >
+                                        Create group
+                                    </Text>
+                                )}
+                            </Pressable>
+                        </ScrollView>
+                    </KeyboardAvoidingView>
+                </SafeAreaView>
+            </Modal>
+        </SafeAreaView>
     );
 }
-
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
-        backgroundColor: "#fff",
+        backgroundColor: theme.colors.background,
     },
     center: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        padding: 24,
-        backgroundColor: "#fff",
+        padding: theme.spacing.xl,
+        backgroundColor: theme.colors.background,
     },
     loadingText: {
-        marginTop: 12,
+        color: theme.colors.muted,
+        marginTop: theme.spacing.md,
     },
     error: {
-        color: "red",
+        color: theme.colors.danger,
         textAlign: "center",
-        marginBottom: 12,
+        marginBottom: theme.spacing.md,
     },
-    empty: {
-        textAlign: "center",
-        color: "#666",
-        marginTop: 30,
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.md,
     },
-    card: {
-        padding: 16,
-        backgroundColor: "#f2f2f2",
-        borderRadius: 10,
-        marginBottom: 12,
+    title: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.title,
+        fontWeight: "800",
     },
-    groupName: {
-        fontSize: 18,
-        fontWeight: "bold",
-        marginBottom: 6,
+    headerActions: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing.md,
     },
-    description: {
-        color: "#555",
-        marginBottom: 6,
+    addButton: {
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    addButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    addButtonText: {
+        color: "#FFFFFF",
+        fontSize: 28,
+        lineHeight: 30,
+        fontWeight: "400",
     },
     list: {
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        paddingBottom: 24,
+        paddingHorizontal: theme.spacing.lg,
+        paddingTop: theme.spacing.sm,
+        paddingBottom: theme.spacing.xxl,
+        gap: theme.spacing.md,
     },
-    form: {
-        padding: 16,
-        backgroundColor: "#f2f2f2",
-        borderRadius: 10,
-        marginBottom: 20,
+    card: {
+        minHeight: 76,
+        flexDirection: "row",
+        alignItems: "center",
+        padding: theme.spacing.md,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.colors.surface,
     },
-    formTitle: {
-        fontSize: 20,
-        fontWeight: "bold",
-        marginBottom: 12,
+    cardPressed: {
+        opacity: 0.7,
+    },
+    groupInfo: {
+        flex: 1,
+        marginRight: theme.spacing.md,
+    },
+    groupName: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    description: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginTop: theme.spacing.xs,
+    },
+    currencyBadge: {
+        paddingHorizontal: theme.spacing.sm,
+        paddingVertical: theme.spacing.xs,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.primarySoft,
+    },
+    currencyBadgeText: {
+        color: theme.colors.primary,
+        fontSize: theme.fontSize.caption,
+        fontWeight: "700",
+    },
+    emptyCard: {
+        alignItems: "center",
+        padding: theme.spacing.xl,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.colors.surface,
+    },
+    emptyTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "700",
+    },
+    emptyText: {
+        color: theme.colors.muted,
+        textAlign: "center",
+        marginTop: theme.spacing.sm,
+    },
+    modalScreen: {
+        flex: 1,
+        backgroundColor: theme.colors.background,
+    },
+    modalKeyboardView: {
+        flex: 1,
+    },
+    modalHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: theme.spacing.lg,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+    },
+    closeButton: {
+        width: 40,
+        height: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+    },
+    closeButtonText: {
+        color: theme.colors.text,
+        fontSize: 26,
+        lineHeight: 28,
+    },
+    modalTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "800",
+    },
+    headerPlaceholder: {
+        width: 40,
+    },
+    modalContent: {
+        padding: theme.spacing.lg,
+    },
+    label: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "600",
+        marginBottom: theme.spacing.sm,
     },
     input: {
+        minHeight: 52,
+        paddingHorizontal: theme.spacing.md,
         borderWidth: 1,
-        borderColor: "#ccc",
-        borderRadius: 8,
-        padding: 12,
-        marginBottom: 12,
-        backgroundColor: "#fff",
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        marginBottom: theme.spacing.lg,
     },
     descriptionInput: {
-        minHeight: 80,
+        minHeight: 100,
+        paddingTop: theme.spacing.md,
         textAlignVertical: "top",
     },
+    readonlyField: {
+        minHeight: 52,
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.md,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primarySoft,
+        marginBottom: theme.spacing.lg,
+    },
+    readonlyText: {
+        color: theme.colors.primary,
+        fontWeight: "700",
+    },
     formError: {
-        color: "red",
-        marginBottom: 12,
+        color: theme.colors.danger,
+        marginBottom: theme.spacing.md,
+    },
+    primaryButton: {
+        minHeight: 52,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    primaryButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    disabledButton: {
+        opacity: 0.6,
+    },
+    primaryButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    footer: {
+        paddingHorizontal: theme.spacing.lg,
+        paddingBottom: theme.spacing.lg,
+    },
+    logoutButton: {
+        minHeight: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+    },
+    logoutText: {
+        color: theme.colors.danger,
+        fontWeight: "700",
     },
 });
