@@ -22,7 +22,6 @@ type ExpenseResponse = {
     currency: string,
     expenseDate: string,
     category: string,
-    splitMethod: string,
     createdAt: string
 };
 type GroupMemberResponse = {
@@ -696,7 +695,6 @@ export default function GroupDetailsScreen() {
                         <Text>Paid by: {item.payerUsername}</Text>
                         <Text>Category: {item.category}</Text>
                         <Text>Date: {item.expenseDate}</Text>
-                        <Text>Split: {item.splitMethod}</Text>
 
                         {isCurrentUserOwner ||
                         item.creatorUsername === currentUser?.username ? (

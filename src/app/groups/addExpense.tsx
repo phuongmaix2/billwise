@@ -35,7 +35,6 @@ type ExpenseResponse = {
     currency: string;
     expenseDate: string;
     category: string;
-    splitMethod: string;
     createdAt: string;
 };
 
