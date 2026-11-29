@@ -7,7 +7,8 @@ import {
     Text,
     View,
     TextInput,
-    Alert
+    Alert,
+    Pressable,
 } from "react-native";
 import { Stack, useLocalSearchParams, router, useFocusEffect } from "expo-router";
 import { apiRequest } from "../../services/api";
@@ -684,20 +685,43 @@ export default function GroupDetailsScreen() {
                 }
                 renderItem={({ item }) => (
                     <View style={styles.card}>
-                        <Text style={styles.expenseName}>
-                            {item.description}
-                        </Text>
+                        <Pressable
+                            onPress={() =>
+                                router.push({
+                                    pathname:
+                                        "/groups/[id]/expenses/[expenseId]",
+                                    params: {
+                                        id,
+                                        expenseId: String(item.id),
+                                    },
+                                })
+                            }
+                        >
+                            <View style={styles.expenseSummary}>
+                                <View style={styles.expenseSummaryText}>
+                                    <Text
+                                        style={styles.expenseName}
+                                        numberOfLines={1}
+                                    >
+                                        {item.description}
+                                    </Text>
 
-                        <Text style={styles.amount}>
-                            {item.amount.toFixed(2)} {item.currency}
-                        </Text>
+                                    <Text
+                                        style={styles.expenseMeta}
+                                        numberOfLines={1}
+                                    >
+                                        Paid by {item.payerUsername} · {item.category}
+                                    </Text>
+                                </View>
 
-                        <Text>Paid by: {item.payerUsername}</Text>
-                        <Text>Category: {item.category}</Text>
-                        <Text>Date: {item.expenseDate}</Text>
+                                <Text style={styles.amount}>
+                                    {item.amount.toFixed(2)} {item.currency}
+                                </Text>
+                            </View>
+                        </Pressable>
 
                         {isCurrentUserOwner ||
-                        item.creatorUsername === currentUser?.username ? (
+                            item.creatorUsername === currentUser?.username ? (
                             <View style={styles.expenseActions}>
                                 {removingExpenseId === item.id ? (
                                     <ActivityIndicator
@@ -764,9 +788,9 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
     },
     amount: {
-        fontSize: 17,
-        color: "#2563eb",
-        marginVertical: 6,
+        fontSize: 16,
+        fontWeight: "700",
+        color: "#111827",
     },
     expenseActions: {
         alignItems: "flex-end",
@@ -883,6 +907,19 @@ const styles = StyleSheet.create({
         paddingTop: 20,
         borderTopWidth: 1,
         borderTopColor: "#ddd",
+    },
+    expenseSummary: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+    },
+    expenseSummaryText: {
+        flex: 1,
+    },
+    expenseMeta: {
+        color: "#6b7280",
+        marginTop: 3,
     },
 });
 
