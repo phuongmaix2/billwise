@@ -7,6 +7,7 @@ import {
     Text,
     TextInput,
     View,
+    Platform,
 } from "react-native";
 import {
     router,
@@ -16,6 +17,7 @@ import {
 } from "expo-router";
 
 import { apiRequest } from "../../services/api";
+import DateTimePicker from "@react-native-community/datetimepicker";
 
 type GroupMemberResponse = {
     userId: number;
@@ -59,6 +61,14 @@ type SplitMethod = "EQUAL" | "PERCENTAGE" | "CUSTOM";
 
 const splitMethods: SplitMethod[] = ["EQUAL", "PERCENTAGE", "CUSTOM"];
 
+function formatExpenseDate(date: Date) {
+    return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+    ].join("-");
+}
+
 export default function AddExpenseScreen() {
     const { id, name, currency } = useLocalSearchParams<{
         id: string;
@@ -80,6 +90,10 @@ export default function AddExpenseScreen() {
         useState<SplitMethod>("EQUAL");
     const [splitValues, setSplitValues] =
         useState<Record<string, string>>({});
+
+    const [expenseDate, setExpenseDate] = useState(new Date());
+    const [showDatePicker, setShowDatePicker] =
+        useState(false);
 
     const loadMembers = useCallback(async () => {
         if (!id) {
@@ -157,14 +171,6 @@ export default function AddExpenseScreen() {
             return;
         }
 
-        const today = new Date();
-
-        const expenseDate = [
-            today.getFullYear(),
-            String(today.getMonth() + 1).padStart(2, "0"),
-            String(today.getDate()).padStart(2, "0"),
-        ].join("-");
-
         const numericSplitValues: Record<string, number> = {};
 
         if (splitMethod !== "EQUAL") {
@@ -211,7 +217,7 @@ export default function AddExpenseScreen() {
                         description: trimmedDescription,
                         amount: numericAmount,
                         currency: currency || "EUR",
-                        expenseDate,
+                        expenseDate: formatExpenseDate(expenseDate),
                         category,
                         splitMethod,
                         splitValues: numericSplitValues,
@@ -269,6 +275,33 @@ export default function AddExpenseScreen() {
                 value={amount}
                 onChangeText={setAmount}
             />
+
+            <Text style={styles.label}>Expense date</Text>
+
+            {Platform.OS === "android" && (
+                <Button
+                    title={formatExpenseDate(expenseDate)}
+                    onPress={() => setShowDatePicker(true)}
+                />
+            )}
+
+            {(showDatePicker || Platform.OS === "ios") && (
+                <DateTimePicker
+                    value={expenseDate}
+                    mode="date"
+                    display={
+                        Platform.OS === "ios" ? "compact" : "default"
+                    }
+                    maximumDate={new Date()}
+                    onChange={(_, selectedDate) => {
+                        setShowDatePicker(false);
+
+                        if (selectedDate) {
+                            setExpenseDate(selectedDate);
+                        }
+                    }}
+                />
+            )}
 
             <Text style={styles.label}>Paid by</Text>
 
