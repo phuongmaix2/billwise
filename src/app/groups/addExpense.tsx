@@ -36,8 +36,17 @@ type ExpenseResponse = {
     amount: number;
     currency: string;
     expenseDate: string;
-    category: string;
+    category: ExpenseCategory;
     createdAt: string;
+};
+
+type ExpenseShareResponse = {
+    participantUsername: string;
+    shareAmount: number;
+};
+
+type ExpenseDetailResponse = ExpenseResponse & {
+    shares: ExpenseShareResponse[];
 };
 
 type ExpenseCategory =
@@ -69,12 +78,24 @@ function formatExpenseDate(date: Date) {
     ].join("-");
 }
 
+function parseExpenseDate(value: string) {
+    const [year, month, day] = value
+        .split("-")
+        .map(Number);
+
+    return new Date(year, month - 1, day);
+}
+
 export default function AddExpenseScreen() {
-    const { id, name, currency } = useLocalSearchParams<{
-        id: string;
-        name?: string;
-        currency?: string;
-    }>();
+    const { id, name, currency, expenseId } =
+        useLocalSearchParams<{
+            id: string;
+            name?: string;
+            currency?: string;
+            expenseId?: string;
+        }>();
+
+    const isEditing = Boolean(expenseId);
 
     const [members, setMembers] = useState<GroupMemberResponse[]>([]);
     const [description, setDescription] = useState("");
@@ -106,14 +127,54 @@ export default function AddExpenseScreen() {
         setIsLoading(true);
 
         try {
-            const data = await apiRequest<GroupMemberResponse[]>(
-                `/api/v1/groups/${id}/members`
+            const memberData =
+                await apiRequest<GroupMemberResponse[]>(
+                    `/api/v1/groups/${id}/members`
+                );
+
+            setMembers(memberData);
+
+            if (!isEditing || !expenseId) {
+                setPayerUsername(
+                    memberData[0]?.username || ""
+                );
+                setParticipants(
+                    memberData.map((member) => member.username)
+                );
+                return;
+            }
+
+            const expense =
+                await apiRequest<ExpenseDetailResponse>(
+                    `/api/v1/groups/${id}/expenses/${expenseId}`
+                );
+
+            setDescription(expense.description);
+            setAmount(String(expense.amount));
+            setPayerUsername(expense.payerUsername);
+            setParticipants(
+                expense.shares.map(
+                    (share) => share.participantUsername
+                )
+            );
+            setCategory(expense.category);
+            setExpenseDate(
+                parseExpenseDate(expense.expenseDate)
             );
 
-            setMembers(data);
-            setPayerUsername(data[0]?.username || "");
-            setParticipants(
-                data.map((member) => member.username)
+            /*
+             * Backend stores the final share amounts rather than
+             * the original percentage inputs. Loading them as CUSTOM
+             * preserves exactly what every participant currently owes.
+             */
+            setSplitMethod("CUSTOM");
+            setSplitValues(
+                Object.fromEntries(
+                    expense.shares.map((share) => [
+                        share.participantUsername,
+                        String(share.shareAmount),
+                    ])
+                )
             );
         } catch (error) {
             setError(
@@ -124,7 +185,7 @@ export default function AddExpenseScreen() {
         } finally {
             setIsLoading(false);
         }
-    }, [id]);
+    }, [id, expenseId, isEditing]);
 
     useFocusEffect(
         useCallback(() => {
@@ -142,7 +203,7 @@ export default function AddExpenseScreen() {
         );
     };
 
-    const createExpense = async () => {
+    const saveExpense = async () => {
         const trimmedDescription = description.trim();
         const numericAmount = Number(amount.replace(",", "."));
 
@@ -208,9 +269,11 @@ export default function AddExpenseScreen() {
 
         try {
             await apiRequest<ExpenseResponse>(
-                `/api/v1/groups/${id}/expenses`,
+                isEditing
+                    ? `/api/v1/groups/${id}/expenses/${expenseId}`
+                    : `/api/v1/groups/${id}/expenses`,
                 {
-                    method: "POST",
+                    method: isEditing ? "PUT" : "POST",
                     body: JSON.stringify({
                         payerUsernameOrEmail: payerUsername,
                         participantUsernamesOrEmails: participants,
@@ -240,7 +303,13 @@ export default function AddExpenseScreen() {
     if (isLoading) {
         return (
             <View style={styles.center}>
-                <Stack.Screen options={{ title: "Add Expense" }} />
+                <Stack.Screen
+                    options={{
+                        title: isEditing
+                            ? "Edit Expense"
+                            : "Add Expense",
+                    }}
+                />
                 <ActivityIndicator size="large" color="#2563eb" />
                 <Text style={styles.loadingText}>Loading members...</Text>
             </View>
@@ -373,7 +442,14 @@ export default function AddExpenseScreen() {
             {isCreating ? (
                 <ActivityIndicator size="large" color="#2563eb" />
             ) : (
-                <Button title="Create Expense" onPress={createExpense} />
+                <Button
+                    title={
+                        isEditing
+                            ? "Save Changes"
+                            : "Create Expense"
+                    }
+                    onPress={saveExpense}
+                />
             )}
         </ScrollView>
     );

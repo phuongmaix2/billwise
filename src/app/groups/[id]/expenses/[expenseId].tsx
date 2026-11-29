@@ -11,6 +11,7 @@ import {
     Stack,
     useFocusEffect,
     useLocalSearchParams,
+    router,
 } from "expo-router";
 import { apiRequest } from "../../../../services/api";
 
@@ -31,6 +32,7 @@ type ExpenseDetailResponse = {
     category: string;
     createdAt: string;
     shares: ExpenseShareResponse[];
+    canEdit: boolean;
 };
 
 export default function ExpenseDetailScreen() {
@@ -126,6 +128,22 @@ export default function ExpenseDetailScreen() {
                 <Text>Date: {expense.expenseDate}</Text>
                 <Text>Created by: {expense.creatorUsername}</Text>
             </View>
+
+            {expense.canEdit && (
+                <Button
+                    title="Edit Expense"
+                    onPress={() =>
+                        router.push({
+                            pathname: "/groups/addExpense",
+                            params: {
+                                id,
+                                expenseId: String(expense.id),
+                                currency: expense.currency,
+                            },
+                        })
+                    }
+                />
+            )}
 
             <Text style={styles.sectionTitle}>
                 Split details
