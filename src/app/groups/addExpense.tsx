@@ -56,6 +56,10 @@ const categories: ExpenseCategory[] = [
     "OTHER",
 ];
 
+type SplitMethod = "EQUAL" | "PERCENTAGE" | "CUSTOM";
+
+const splitMethods: SplitMethod[] = ["EQUAL", "PERCENTAGE", "CUSTOM"];
+
 export default function AddExpenseScreen() {
     const { id, name, currency } = useLocalSearchParams<{
         id: string;
@@ -73,6 +77,10 @@ export default function AddExpenseScreen() {
     const [isLoading, setIsLoading] = useState(true);
     const [isCreating, setIsCreating] = useState(false);
     const [error, setError] = useState("");
+    const [splitMethod, setSplitMethod] =
+        useState<SplitMethod>("EQUAL");
+    const [splitValues, setSplitValues] =
+        useState<Record<string, string>>({});
 
     const loadMembers = useCallback(async () => {
         if (!id) {
@@ -158,6 +166,38 @@ export default function AddExpenseScreen() {
             String(today.getDate()).padStart(2, "0"),
         ].join("-");
 
+        const numericSplitValues: Record<string, number> = {};
+
+        if (splitMethod !== "EQUAL") {
+            let total = 0;
+
+            for (const username of participants) {
+                const value = Number(
+                    (splitValues[username] ?? "").replace(",", ".")
+                );
+
+                if (!Number.isFinite(value) || value <= 0) {
+                    setError(`Enter a valid value for ${username}.`);
+                    return;
+                }
+
+                numericSplitValues[username] = value;
+                total += value;
+            }
+
+            const expected =
+                splitMethod === "PERCENTAGE" ? 100 : numericAmount;
+
+            if (Math.abs(total - expected) > 0.001) {
+                setError(
+                    splitMethod === "PERCENTAGE"
+                        ? "Percentages must total 100."
+                        : "Amounts must total the expense amount."
+                );
+                return;
+            }
+        }
+
         setError("");
         setIsCreating(true);
 
@@ -174,7 +214,8 @@ export default function AddExpenseScreen() {
                         currency: currency || "EUR",
                         expenseDate,
                         category,
-                        splitMethod: "EQUAL",
+                        splitMethod,
+                        splitValues: numericSplitValues,
                     }),
                 }
             );
@@ -266,6 +307,34 @@ export default function AddExpenseScreen() {
             <Text style={styles.helper}>
                 {participants.length} of {members.length} selected
             </Text>
+
+            <Text style={styles.label}>Split method</Text>
+
+            {splitMethods.map((item) => (
+                <View key={item} style={styles.option}>
+                    <Button
+                        title={`${splitMethod === item ? "✓ " : ""}${item}`}
+                        onPress={() => setSplitMethod(item)}
+                    />
+                </View>
+            ))}
+
+            {splitMethod !== "EQUAL" &&
+                participants.map((username) => (
+                    <TextInput
+                        key={username}
+                        style={styles.input}
+                        placeholder={`${username} (${splitMethod === "PERCENTAGE" ? "%" : currency || "EUR"})`}
+                        keyboardType="decimal-pad"
+                        value={splitValues[username] ?? ""}
+                        onChangeText={(text) =>
+                            setSplitValues((current) => ({
+                                ...current,
+                                [username]: text,
+                            }))
+                        }
+                    />
+                ))}
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
