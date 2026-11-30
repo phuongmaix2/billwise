@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
-    Button,
     ScrollView,
     StyleSheet,
     Text,
@@ -142,10 +141,8 @@ export default function ExpenseDetailScreen() {
     if (isLoading) {
         return (
             <View style={styles.center}>
-                <Stack.Screen
-                    options={{ title: "Expense details" }}
-                />
-                <ActivityIndicator size="large" />
+                <Stack.Screen options={{ title: "Expense details" }} />
+                <ActivityIndicator size="large" color={theme.colors.primary} />
             </View>
         );
     }
@@ -159,7 +156,19 @@ export default function ExpenseDetailScreen() {
                 <Text style={styles.error}>
                     {error || "Expense not found."}
                 </Text>
-                <Button title="Try again" onPress={loadExpense} />
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.retryButton,
+                        pressed && styles.buttonPressed,
+                    ]}
+                    onPress={() => {
+                        void loadExpense();
+                    }}
+                >
+                    <Text style={styles.retryButtonText}>
+                        Try again
+                    </Text>
+                </Pressable>
             </View>
         );
     }
@@ -345,12 +354,26 @@ const styles = StyleSheet.create({
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        padding: 24,
-        gap: 12,
+        padding: theme.spacing.xl,
+        gap: theme.spacing.md,
+        backgroundColor: theme.colors.background,
     },
     error: {
-        color: "#b91c1c",
+        color: theme.colors.danger,
         textAlign: "center",
+    },
+    retryButton: {
+        minHeight: 46,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.xl,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    retryButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
     actions: {
         gap: theme.spacing.sm,

@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
-    Button,
     FlatList,
     StyleSheet,
     Text,
@@ -138,7 +137,7 @@ export default function GroupsScreen() {
     if (isLoading) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+                <ActivityIndicator size="large" color={theme.colors.primary} />
                 <Text style={styles.loadingText}>Loading groups...</Text>
             </View>
         );
@@ -148,7 +147,19 @@ export default function GroupsScreen() {
         return (
             <View style={styles.center}>
                 <Text style={styles.error}>{error}</Text>
-                <Button title="Try Again" onPress={loadGroups} />
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.retryButton,
+                        pressed && styles.retryButtonPressed,
+                    ]}
+                    onPress={() => {
+                        void loadGroups();
+                    }}
+                >
+                    <Text style={styles.retryButtonText}>
+                        Try again
+                    </Text>
+                </Pressable>
             </View>
         );
     }
@@ -615,6 +626,22 @@ const styles = StyleSheet.create({
     },
     logoutText: {
         color: theme.colors.danger,
+        fontWeight: "700",
+    },
+    retryButton: {
+        minHeight: 46,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.xl,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    retryButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    retryButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
         fontWeight: "700",
     },
 });

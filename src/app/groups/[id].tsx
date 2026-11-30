@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
     ActivityIndicator,
-    Button,
     FlatList,
     StyleSheet,
     Text,
@@ -436,7 +435,7 @@ export default function GroupDetailsScreen() {
     if (isLoading) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+                <ActivityIndicator size="large" color={theme.colors.primary} />
                 <Text style={styles.loadingText}>Loading group...</Text>
             </View>
         );
@@ -446,7 +445,19 @@ export default function GroupDetailsScreen() {
         return (
             <View style={styles.center}>
                 <Text style={styles.error}>{error}</Text>
-                <Button title="Try Again" onPress={loadGroupData} />
+                <Pressable
+                    style={({ pressed }) => [
+                        styles.retryButton,
+                        pressed && styles.retryButtonPressed,
+                    ]}
+                    onPress={() => {
+                        void loadGroupData();
+                    }}
+                >
+                    <Text style={styles.retryButtonText}>
+                        Try again
+                    </Text>
+                </Pressable>
             </View>
         );
     }
@@ -1001,7 +1012,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
-        backgroundColor: "#fff",
+        backgroundColor: theme.colors.background,
     },
     list: {
         paddingHorizontal: 20,
@@ -1009,17 +1020,34 @@ const styles = StyleSheet.create({
         paddingBottom: 24,
     },
     loadingText: {
-        marginTop: 12,
+        color: theme.colors.muted,
+        marginTop: theme.spacing.md,
     },
     error: {
-        color: "red",
+        color: theme.colors.danger,
         textAlign: "center",
-        marginBottom: 12,
+        marginBottom: theme.spacing.md,
+    },
+    retryButton: {
+        minHeight: 46,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.xl,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    retryButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    retryButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
     empty: {
+        color: theme.colors.muted,
         textAlign: "center",
-        color: "#666",
-        marginTop: 30,
+        marginTop: theme.spacing.xl,
     },
     sectionTitle: {
         fontSize: 20,
@@ -1076,9 +1104,9 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
     },
     memberEmail: {
-        fontSize: 14,
-        color: "#666",
-        marginTop: 2,
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginTop: theme.spacing.xs,
     },
     memberForm: {
         padding: theme.spacing.lg,
@@ -1105,8 +1133,8 @@ const styles = StyleSheet.create({
         marginBottom: theme.spacing.md,
     },
     memberError: {
-        color: "red",
-        marginBottom: 10,
+        color: theme.colors.danger,
+        marginBottom: theme.spacing.sm,
     },
     tabs: {
         flexDirection: "row",
