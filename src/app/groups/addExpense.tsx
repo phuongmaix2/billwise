@@ -50,6 +50,7 @@ type ExpenseShareResponse = {
 
 type ExpenseDetailResponse = ExpenseResponse & {
     shares: ExpenseShareResponse[];
+    splitMethod: SplitMethod;
 };
 
 type ExpenseCategory =
@@ -172,20 +173,24 @@ export default function AddExpenseScreen() {
                 parseExpenseDate(expense.expenseDate)
             );
 
-            /*
-             * Backend stores the final share amounts rather than
-             * the original percentage inputs. Loading them as CUSTOM
-             * preserves exactly what every participant currently owes.
-             */
-            setSplitMethod("CUSTOM");
-            setSplitValues(
-                Object.fromEntries(
-                    expense.shares.map((share) => [
+            setSplitMethod(expense.splitMethod);
+            const splitValues = Object.fromEntries(
+                expense.shares.map((share) => {
+                    const value =
+                        expense.splitMethod === "PERCENTAGE"
+                            ? (Number(share.shareAmount) /
+                                Number(expense.amount)) *
+                            100
+                            : Number(share.shareAmount);
+
+                    return [
                         share.participantUsername,
-                        String(share.shareAmount),
-                    ])
-                )
+                        value.toFixed(2),
+                    ];
+                })
             );
+
+            setSplitValues(splitValues);
         } catch (error) {
             setError(
                 error instanceof Error
@@ -580,14 +585,8 @@ export default function AddExpenseScreen() {
                                 ]}
                             >
                                 <Pressable
-                                    style={
-                                        styles.participantIdentity
-                                    }
-                                    onPress={() =>
-                                        toggleParticipant(
-                                            member.username
-                                        )
-                                    }
+                                    style={styles.participantIdentity}
+                                    onPress={() => toggleParticipant(member.username)}
                                 >
                                     <View
                                         style={[
@@ -597,32 +596,21 @@ export default function AddExpenseScreen() {
                                         ]}
                                     >
                                         {selected ? (
-                                            <Text
-                                                style={
-                                                    styles.checkmark
-                                                }
-                                            >
+                                            <Text style={styles.checkmark}>
                                                 ✓
                                             </Text>
                                         ) : null}
                                     </View>
 
                                     <Text
-                                        style={
-                                            styles.participantName
-                                        }
-                                    >
+                                        style={styles.participantName}>
                                         {member.username}
                                     </Text>
                                 </Pressable>
 
                                 {selected &&
                                     splitMethod === "EQUAL" ? (
-                                    <Text
-                                        style={
-                                            styles.shareAmount
-                                        }
-                                    >
+                                    <Text style={styles.shareAmount}>
                                         {equalShare.toFixed(2)}{" "}
                                         {currency || "EUR"}
                                     </Text>
@@ -630,36 +618,34 @@ export default function AddExpenseScreen() {
 
                                 {selected &&
                                     splitMethod !== "EQUAL" ? (
-                                    <TextInput
-                                        style={
-                                            styles.shareInput
-                                        }
-                                        placeholder={
-                                            splitMethod ===
-                                                "PERCENTAGE"
+                                    <View style={styles.shareInputContainer}>
+                                        <TextInput
+                                            style={styles.shareInput}
+                                            placeholder="0.00"
+                                            placeholderTextColor={theme.colors.muted}
+                                            keyboardType="decimal-pad"
+                                            value={
+                                                splitValues[
+                                                member.username
+                                                ] ?? ""
+                                            }
+                                            onChangeText={(text) =>
+                                                setSplitValues(
+                                                    (current) => ({
+                                                        ...current,
+                                                        [member.username]:
+                                                            text,
+                                                    })
+                                                )
+                                            }
+                                        />
+
+                                        <Text style={styles.shareInputSuffix}>
+                                            {splitMethod === "PERCENTAGE"
                                                 ? "%"
-                                                : currency ||
-                                                "EUR"
-                                        }
-                                        placeholderTextColor={
-                                            theme.colors.muted
-                                        }
-                                        keyboardType="decimal-pad"
-                                        value={
-                                            splitValues[
-                                            member.username
-                                            ] ?? ""
-                                        }
-                                        onChangeText={(text) =>
-                                            setSplitValues(
-                                                (current) => ({
-                                                    ...current,
-                                                    [member.username]:
-                                                        text,
-                                                })
-                                            )
-                                        }
-                                    />
+                                                : currency || "EUR"}
+                                        </Text>
+                                    </View>
                                 ) : null}
                             </View>
                         );
@@ -862,16 +848,29 @@ const styles = StyleSheet.create({
         color: theme.colors.text,
         fontWeight: "700",
     },
-    shareInput: {
-        width: 90,
+    shareInputContainer: {
+        width: 112,
         minHeight: 40,
-        paddingHorizontal: theme.spacing.sm,
+        flexDirection: "row",
+        alignItems: "center",
         borderWidth: 1,
         borderColor: theme.colors.border,
         borderRadius: theme.radius.sm,
         backgroundColor: theme.colors.background,
+    },
+    shareInput: {
+        flex: 1,
+        minHeight: 38,
+        paddingLeft: theme.spacing.sm,
+        paddingRight: 0,
         color: theme.colors.text,
         textAlign: "right",
+    },
+    shareInputSuffix: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.caption,
+        fontWeight: "700",
+        paddingHorizontal: theme.spacing.sm,
     },
     errorCard: {
         padding: theme.spacing.md,
