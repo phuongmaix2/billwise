@@ -66,19 +66,6 @@ Start the application:
 npx expo start
 ```
 
-## Project structure
-
-```text
-src/
-├── app/
-│   ├── index.tsx
-│   ├── register.tsx
-│   └── groups/
-├── services/
-│   └── api.ts
-└── theme.ts
-```
-
 ## Backend
 
 The mobile application communicates with the BillWise backend through REST API endpoints.
@@ -87,11 +74,6 @@ Backend URL:
 
 https://backend-project-uxb9.onrender.com
 
-## Source code
-
-Mobile repository:
-
-https://github.com/phuongmaix2/billwise
 
 ## Testing
 
