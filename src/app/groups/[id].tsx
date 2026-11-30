@@ -934,9 +934,7 @@ export default function GroupDetailsScreen() {
                                                     removingMemberId !== null &&
                                                     styles.removeMemberButtonDisabled,
                                                 ]}
-                                                onPress={() =>
-                                                    confirmRemoveMember(member)
-                                                }
+                                                onPress={() => confirmRemoveMember(member)}
                                             >
                                                 {removingMemberId === member.userId ? (
                                                     <ActivityIndicator
@@ -944,11 +942,7 @@ export default function GroupDetailsScreen() {
                                                         color={theme.colors.danger}
                                                     />
                                                 ) : (
-                                                    <Text
-                                                        style={
-                                                            styles.removeMemberButtonText
-                                                        }
-                                                    >
+                                                    <Text style={styles.removeMemberButtonText}>
                                                         Remove
                                                     </Text>
                                                 )}
@@ -980,13 +974,9 @@ export default function GroupDetailsScreen() {
                                         onPress={confirmDeleteGroup}
                                     >
                                         {isDeletingGroup ? (
-                                            <ActivityIndicator
-                                                color={theme.colors.danger}
-                                            />
+                                            <ActivityIndicator color={theme.colors.danger} />
                                         ) : (
-                                            <Text
-                                                style={styles.deleteGroupButtonText}
-                                            >
+                                            <Text style={styles.deleteGroupButtonText}>
                                                 Delete group
                                             </Text>
                                         )}
