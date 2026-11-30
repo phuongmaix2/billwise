@@ -138,8 +138,6 @@ export default function GroupDetailsScreen() {
         useState<UserResponse | null>(null);
     const [removingMemberId, setRemovingMemberId] =
         useState<number | null>(null);
-    const [removingExpenseId, setRemovingExpenseId] =
-        useState<number | null>(null);
     const [isDeletingGroup, setIsDeletingGroup] =
         useState(false);
     const [settlingDebtKey, setSettlingDebtKey] =
@@ -302,59 +300,6 @@ export default function GroupDetailsScreen() {
                     style: "destructive",
                     onPress: () => {
                         void removeMember(member);
-                    },
-                },
-            ]
-        );
-    };
-
-    const deleteExpense = async (
-        expense: ExpenseResponse
-    ) => {
-        if (!id) {
-            Alert.alert("Error", "Group ID is missing.");
-            return;
-        }
-
-        setRemovingExpenseId(expense.id);
-
-        try {
-            await apiRequest<void>(
-                `/api/v1/groups/${id}/expenses/${expense.id}`,
-                {
-                    method: "DELETE",
-                }
-            );
-
-            await loadGroupData();
-        } catch (error) {
-            Alert.alert(
-                "Could not delete expense",
-                error instanceof Error
-                    ? error.message
-                    : "Please try again."
-            );
-        } finally {
-            setRemovingExpenseId(null);
-        }
-    };
-
-    const confirmDeleteExpense = (
-        expense: ExpenseResponse
-    ) => {
-        Alert.alert(
-            "Delete expense",
-            `Delete ${expense.description}? This action cannot be undone.`,
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: () => {
-                        void deleteExpense(expense);
                     },
                 },
             ]
@@ -752,63 +697,56 @@ export default function GroupDetailsScreen() {
                     ) : undefined
                 }
                 renderItem={({ item }) => (
-                    <View style={styles.card}>
-                        <Pressable
-                            onPress={() =>
-                                router.push({
-                                    pathname:
-                                        "/groups/[id]/expenses/[expenseId]",
-                                    params: {
-                                        id,
-                                        expenseId: String(item.id),
-                                    },
-                                })
-                            }
-                        >
-                            <View style={styles.expenseSummary}>
-                                <View style={styles.expenseSummaryText}>
-                                    <Text
-                                        style={styles.expenseName}
-                                        numberOfLines={1}
-                                    >
-                                        {item.description}
-                                    </Text>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.card,
+                            pressed && styles.cardPressed,
+                        ]}
+                        onPress={() =>
+                            router.push({
+                                pathname:
+                                    "/groups/[id]/expenses/[expenseId]",
+                                params: {
+                                    id,
+                                    expenseId: String(item.id),
+                                },
+                            })
+                        }
+                    >
+                        <View style={styles.expenseSummary}>
+                            <View style={styles.expenseSummaryText}>
+                                <Text
+                                    style={styles.expenseName}
+                                    numberOfLines={1}
+                                >
+                                    {item.description}
+                                </Text>
 
-                                    <Text
-                                        style={styles.expenseMeta}
-                                        numberOfLines={1}
-                                    >
-                                        Paid by {item.payerUsername} · {item.category}
-                                    </Text>
-                                </View>
-
-                                <Text style={styles.amount}>
-                                    {item.amount.toFixed(2)} {item.currency}
+                                <Text
+                                    style={styles.expenseMeta}
+                                    numberOfLines={1}
+                                >
+                                    Paid by {item.payerUsername} ·{" "}
+                                    {item.category.charAt(0) +
+                                        item.category
+                                            .slice(1)
+                                            .toLowerCase()}
                                 </Text>
                             </View>
-                        </Pressable>
 
-                        {isCurrentUserOwner ||
-                            item.creatorUsername === currentUser?.username ? (
-                            <View style={styles.expenseActions}>
-                                {removingExpenseId === item.id ? (
-                                    <ActivityIndicator
-                                        size="small"
-                                        color="#dc2626"
-                                    />
-                                ) : (
-                                    <Button
-                                        title="Delete"
-                                        color="#dc2626"
-                                        disabled={removingExpenseId !== null}
-                                        onPress={() =>
-                                            confirmDeleteExpense(item)
-                                        }
-                                    />
-                                )}
+                            <View style={styles.expenseRight}>
+                                <Text
+                                    style={styles.amount}
+                                    numberOfLines={1}
+                                >
+                                    {Number(item.amount).toFixed(2)}{" "}
+                                    {item.currency}
+                                </Text>
+
+                                <Text style={styles.chevron}>›</Text>
                             </View>
-                        ) : null}
-                    </View>
+                        </View>
+                    </Pressable>
                 )}
             />
             {activeTab === "EXPENSES" && (
@@ -1019,27 +957,6 @@ const styles = StyleSheet.create({
         color: "#666",
         marginTop: 30,
     },
-    card: {
-        padding: theme.spacing.lg,
-        backgroundColor: theme.colors.surface,
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-        borderRadius: theme.radius.lg,
-        marginBottom: theme.spacing.md,
-    },
-    expenseName: {
-        fontSize: 18,
-        fontWeight: "bold",
-    },
-    amount: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: "#111827",
-    },
-    expenseActions: {
-        alignItems: "flex-end",
-        marginTop: 10,
-    },
     sectionTitle: {
         fontSize: 20,
         fontWeight: "bold",
@@ -1169,19 +1086,6 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: "#ddd",
     },
-    expenseSummary: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-    },
-    expenseSummaryText: {
-        flex: 1,
-    },
-    expenseMeta: {
-        color: "#6b7280",
-        marginTop: 3,
-    },
     settleButton: {
         marginTop: 10,
     },
@@ -1308,6 +1212,54 @@ const styles = StyleSheet.create({
     memberInfo: {
         flex: 1,
         marginRight: theme.spacing.md,
+    },
+    card: {
+        minHeight: 76,
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.md,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.sm,
+    },
+    cardPressed: {
+        backgroundColor: theme.colors.primarySoft,
+    },
+    expenseName: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    amount: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+        flexShrink: 0,
+    },
+    expenseSummary: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.spacing.md,
+    },
+    expenseSummaryText: {
+        flex: 1,
+    },
+    expenseMeta: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginTop: theme.spacing.xs,
+    },
+    expenseRight: {
+        flexDirection: "row",
+        alignItems: "center",
+        flexShrink: 0,
+    },
+    chevron: {
+        color: theme.colors.muted,
+        fontSize: 24,
+        marginLeft: theme.spacing.sm,
     },
 });
 

@@ -6,6 +6,7 @@ import {
     StyleSheet,
     Text,
     View,
+    Alert,
 } from "react-native";
 import {
     Stack,
@@ -45,6 +46,7 @@ export default function ExpenseDetailScreen() {
         useState<ExpenseDetailResponse | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState("");
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const loadExpense = useCallback(async () => {
         if (!id || !expenseId) {
@@ -72,6 +74,62 @@ export default function ExpenseDetailScreen() {
             setIsLoading(false);
         }
     }, [id, expenseId]);
+
+    const deleteExpense = async () => {
+        if (!id || !expenseId) {
+            Alert.alert(
+                "Error",
+                "Expense information is missing."
+            );
+            return;
+        }
+
+        setIsDeleting(true);
+
+        try {
+            await apiRequest<void>(
+                `/api/v1/groups/${id}/expenses/${expenseId}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            router.back();
+        } catch (caughtError) {
+            Alert.alert(
+                "Could not delete expense",
+                caughtError instanceof Error
+                    ? caughtError.message
+                    : "Please try again."
+            );
+        } finally {
+            setIsDeleting(false);
+        }
+    };
+
+    const confirmDeleteExpense = () => {
+        if (!expense) {
+            return;
+        }
+
+        Alert.alert(
+            "Delete expense",
+            `Delete "${expense.description}"? This action cannot be undone.`,
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+                {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: () => {
+                        void deleteExpense();
+                    },
+                },
+            ]
+        );
+    };
 
     useFocusEffect(
         useCallback(() => {
@@ -130,19 +188,32 @@ export default function ExpenseDetailScreen() {
             </View>
 
             {expense.canEdit && (
-                <Button
-                    title="Edit Expense"
-                    onPress={() =>
-                        router.push({
-                            pathname: "/groups/addExpense",
-                            params: {
-                                id,
-                                expenseId: String(expense.id),
-                                currency: expense.currency,
-                            },
-                        })
-                    }
-                />
+                <View style={styles.actions}>
+                    <Button
+                        title="Edit Expense"
+                        disabled={isDeleting}
+                        onPress={() =>
+                            router.push({
+                                pathname: "/groups/addExpense",
+                                params: {
+                                    id,
+                                    expenseId: String(expense.id),
+                                    currency: expense.currency,
+                                },
+                            })
+                        }
+                    />
+
+                    {isDeleting ? (
+                        <ActivityIndicator color="#dc2626" />
+                    ) : (
+                        <Button
+                            title="Delete Expense"
+                            color="#dc2626"
+                            onPress={confirmDeleteExpense}
+                        />
+                    )}
+                </View>
             )}
 
             <Text style={styles.sectionTitle}>
@@ -211,5 +282,8 @@ const styles = StyleSheet.create({
     error: {
         color: "#b91c1c",
         textAlign: "center",
+    },
+    actions: {
+        gap: 8,
     },
 });
