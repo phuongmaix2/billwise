@@ -88,6 +88,13 @@ function parseExpenseDate(value: string) {
     return new Date(year, month - 1, day);
 }
 
+function formatOptionLabel(value: string) {
+    return (
+        value.charAt(0) +
+        value.slice(1).toLowerCase()
+    );
+}
+
 export default function AddExpenseScreen() {
     const { id, name, currency, expenseId } =
         useLocalSearchParams<{
@@ -383,14 +390,20 @@ export default function AddExpenseScreen() {
                 />
 
                 <Text style={styles.label}>Amount</Text>
-                <TextInput
-                    style={styles.input}
-                    placeholder={`0.00 ${currency || "EUR"}`}
-                    placeholderTextColor={theme.colors.muted}
-                    keyboardType="decimal-pad"
-                    value={amount}
-                    onChangeText={setAmount}
-                />
+                <View style={styles.amountInputContainer}>
+                    <TextInput
+                        style={styles.amountInput}
+                        placeholder="0.00"
+                        placeholderTextColor={theme.colors.muted}
+                        keyboardType="decimal-pad"
+                        value={amount}
+                        onChangeText={setAmount}
+                    />
+
+                    <Text style={styles.currencyText}>
+                        {currency || "EUR"}
+                    </Text>
+                </View>
 
                 <Text style={styles.label}>Expense date</Text>
 
@@ -490,7 +503,7 @@ export default function AddExpenseScreen() {
                                         styles.selectedChipText,
                                     ]}
                                 >
-                                    {item}
+                                    {formatOptionLabel(item)}
                                 </Text>
                             </Pressable>
                         );
@@ -536,12 +549,18 @@ export default function AddExpenseScreen() {
                     })}
                 </View>
 
-                <Text style={styles.label}>
-                    Split between
-                </Text>
+                <View style={styles.splitHeader}>
+                    <Text style={styles.splitHeaderTitle}>
+                        Split between
+                    </Text>
+
+                    <Text style={styles.selectionCount}>
+                        {participants.length} of {members.length} selected
+                    </Text>
+                </View>
 
                 <View style={styles.participantList}>
-                    {members.map((member) => {
+                    {members.map((member, index) => {
                         const selected =
                             participants.includes(
                                 member.username
@@ -550,7 +569,11 @@ export default function AddExpenseScreen() {
                         return (
                             <View
                                 key={member.userId}
-                                style={styles.participantRow}
+                                style={[
+                                    styles.participantRow,
+                                    index === members.length - 1 &&
+                                    styles.lastParticipantRow,
+                                ]}
                             >
                                 <Pressable
                                     style={
@@ -638,10 +661,6 @@ export default function AddExpenseScreen() {
                         );
                     })}
                 </View>
-
-                <Text style={styles.helper}>
-                    {participants.length} of {members.length} selected
-                </Text>
 
                 {error ? (
                     <View style={styles.errorCard}>
@@ -850,11 +869,6 @@ const styles = StyleSheet.create({
         color: theme.colors.text,
         textAlign: "right",
     },
-    helper: {
-        color: theme.colors.muted,
-        fontSize: theme.fontSize.small,
-        marginTop: theme.spacing.sm,
-    },
     errorCard: {
         padding: theme.spacing.md,
         borderRadius: theme.radius.md,
@@ -887,5 +901,46 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
         fontSize: theme.fontSize.body,
         fontWeight: "700",
+    },
+    amountInputContainer: {
+        minHeight: 52,
+        flexDirection: "row",
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+    },
+    amountInput: {
+        flex: 1,
+        minHeight: 52,
+        paddingHorizontal: theme.spacing.md,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+    },
+    currencyText: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        fontWeight: "700",
+        paddingHorizontal: theme.spacing.md,
+    },
+    splitHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginTop: theme.spacing.lg,
+        marginBottom: theme.spacing.sm,
+    },
+    splitHeaderTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "700",
+    },
+    selectionCount: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.caption,
+    },
+    lastParticipantRow: {
+        borderBottomWidth: 0,
     },
 });
