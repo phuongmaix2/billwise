@@ -18,6 +18,7 @@ import { apiRequest } from "../../services/api";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "../../theme";
+import * as Haptics from "expo-haptics";
 
 type GroupResponse = {
     id: number;
@@ -89,6 +90,10 @@ export default function GroupsScreen() {
                 createdGroup,
                 ...currentGroups,
             ]);
+            
+            await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success
+            );
 
             setGroupName("");
             setDescription("");

@@ -20,6 +20,7 @@ import {
 import { apiRequest } from "../../services/api";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { theme } from "../../theme";
+import * as Haptics from "expo-haptics";
 
 type GroupMemberResponse = {
     userId: number;
@@ -295,6 +296,9 @@ export default function AddExpenseScreen() {
                         splitValues: numericSplitValues,
                     }),
                 }
+            );
+            await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success
             );
 
             router.back();

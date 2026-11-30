@@ -17,6 +17,7 @@ import { Stack, useLocalSearchParams, router, useFocusEffect } from "expo-router
 import { apiRequest } from "../../services/api";
 import { theme } from "../../theme";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
 
 type ExpenseResponse = {
     id: number,
@@ -375,6 +376,9 @@ export default function GroupDetailsScreen() {
                         ),
                     }),
                 }
+            );
+            await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success
             );
 
             await loadGroupData();
