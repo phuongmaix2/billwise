@@ -422,6 +422,10 @@ export default function GroupDetailsScreen() {
         (total, expense) => total + Number(expense.amount),
         0
     );
+    const sortedSpending = [...spending].sort(
+        (first, second) =>
+            Number(second.total) - Number(first.total)
+    );
     const debtSuggestions = calculateDebts(balances);
     const isCurrentUserOwner = members.some(
         (member) =>
@@ -542,26 +546,38 @@ export default function GroupDetailsScreen() {
 
                                 {balances.map((balance) => {
                                     const value = Number(balance.balance);
-
                                     return (
                                         <View
                                             key={balance.userId}
                                             style={styles.summaryCard}
                                         >
-                                            <Text style={styles.summaryName}>
-                                                {balance.username}
-                                            </Text>
+                                            <View>
+                                                <Text style={styles.summaryName}>
+                                                    {balance.username}
+                                                </Text>
+
+                                                <Text style={styles.balanceStatus}>
+                                                    {value > 0
+                                                        ? "Gets back"
+                                                        : value < 0
+                                                            ? "Owes"
+                                                            : "Settled"}
+                                                </Text>
+                                            </View>
 
                                             <Text
                                                 style={[
                                                     styles.balance,
-                                                    value < 0
-                                                        ? styles.negative
-                                                        : styles.positive,
+                                                    value > 0
+                                                        ? styles.positive
+                                                        : value < 0
+                                                            ? styles.negative
+                                                            : styles.neutral,
                                                 ]}
                                             >
                                                 {value > 0 ? "+" : ""}
-                                                {value.toFixed(2)} {currency || "EUR"}
+                                                {value.toFixed(2)}{" "}
+                                                {currency || "EUR"}
                                             </Text>
                                         </View>
                                     );
@@ -587,50 +603,75 @@ export default function GroupDetailsScreen() {
                                         </View>
                                     </View>
                                 ) : (
-                                    debtSuggestions.map((debt, index) => (
-                                        <View
-                                            key={`${debt.from}-${debt.to}-${index}`}
-                                            style={styles.debtCard}
-                                        >
-                                            <Text>
-                                                <Text style={styles.debtName}>
-                                                    {debt.from}
-                                                </Text>
-                                                {" owes "}
-                                                <Text style={styles.debtName}>
-                                                    {debt.to}
-                                                </Text>
-                                            </Text>
+                                    debtSuggestions.map((debt, index) => {
+                                        const debtKey = `${debt.from}-${debt.to}`;
+                                        const isSettling =
+                                            settlingDebtKey === debtKey;
 
-                                            <Text style={styles.debtAmount}>
-                                                {debt.amount.toFixed(2)}{" "}
-                                                {currency || "EUR"}
-                                            </Text>
-                                            {(
-                                                isCurrentUserOwner ||
-                                                debt.from === currentUser?.username ||
-                                                debt.to === currentUser?.username
-                                            ) && (
-                                                    <View style={styles.settleButton}>
-                                                        {settlingDebtKey ===
-                                                            `${debt.from}-${debt.to}` ? (
+                                        const canSettle =
+                                            isCurrentUserOwner ||
+                                            debt.from === currentUser?.username ||
+                                            debt.to === currentUser?.username;
+
+                                        return (
+                                            <View
+                                                key={`${debtKey}-${index}`}
+                                                style={styles.debtCard}
+                                            >
+                                                <View style={styles.debtHeader}>
+                                                    <Text style={styles.debtRoute}>
+                                                        <Text style={styles.debtName}>
+                                                            {debt.from}
+                                                        </Text>
+                                                        {"  →  "}
+                                                        <Text style={styles.debtName}>
+                                                            {debt.to}
+                                                        </Text>
+                                                    </Text>
+
+                                                    <Text style={styles.debtAmount}>
+                                                        {debt.amount.toFixed(2)}{" "}
+                                                        {currency || "EUR"}
+                                                    </Text>
+                                                </View>
+
+                                                <Text style={styles.debtCaption}>
+                                                    Payment needed to settle this balance
+                                                </Text>
+
+                                                {canSettle ? (
+                                                    <Pressable
+                                                        disabled={settlingDebtKey !== null}
+                                                        style={({ pressed }) => [
+                                                            styles.settleButton,
+                                                            pressed &&
+                                                            styles.settleButtonPressed,
+                                                            settlingDebtKey !== null &&
+                                                            styles.settleButtonDisabled,
+                                                        ]}
+                                                        onPress={() =>
+                                                            confirmSettleDebt(debt)
+                                                        }
+                                                    >
+                                                        {isSettling ? (
                                                             <ActivityIndicator
                                                                 size="small"
-                                                                color="#2563eb"
+                                                                color="#FFFFFF"
                                                             />
                                                         ) : (
-                                                            <Button
-                                                                title="Mark as settled"
-                                                                disabled={settlingDebtKey !== null}
-                                                                onPress={() =>
-                                                                    confirmSettleDebt(debt)
+                                                            <Text
+                                                                style={
+                                                                    styles.settleButtonText
                                                                 }
-                                                            />
+                                                            >
+                                                                Mark as settled
+                                                            </Text>
                                                         )}
-                                                    </View>
-                                                )}
-                                        </View>
-                                    ))
+                                                    </Pressable>
+                                                ) : null}
+                                            </View>
+                                        );
+                                    })
                                 )}
 
                                 <Text style={styles.sectionTitle}>
@@ -642,28 +683,54 @@ export default function GroupDetailsScreen() {
                                         No spending data yet.
                                     </Text>
                                 ) : (
-                                    spending.map((item) => (
-                                        <View
-                                            key={item.label}
-                                            style={styles.summaryCard}
-                                        >
-                                            <Text style={styles.summaryName}>
-                                                {item.label}
-                                            </Text>
+                                    <View style={styles.spendingCard}>
+                                        {sortedSpending.map((item) => {
+                                            const itemTotal = Number(item.total);
 
-                                            <Text>
-                                                {Number(item.total).toFixed(2)}{" "}
-                                                {currency || "EUR"}
-                                            </Text>
-                                        </View>
-                                    ))
+                                            const percentage =
+                                                totalExpenses > 0
+                                                    ? Math.min(
+                                                        (itemTotal / totalExpenses) * 100,
+                                                        100
+                                                    )
+                                                    : 0;
+
+                                            const barWidth =
+                                                `${percentage}%` as `${number}%`;
+
+                                            return (
+                                                <View key={item.label}>
+                                                    <View style={styles.spendingHeader}>
+                                                        <Text style={styles.spendingCategory}>
+                                                            {item.label.charAt(0) + item.label.slice(1).toLowerCase()}
+                                                        </Text>
+
+                                                        <Text style={styles.spendingAmount}>
+                                                            {itemTotal.toFixed(2)}{" "}
+                                                            {currency || "EUR"}
+                                                        </Text>
+                                                    </View>
+
+                                                    <View style={styles.spendingTrack}>
+                                                        <View
+                                                            style={[
+                                                                styles.spendingFill,
+                                                                { width: barWidth },
+                                                            ]}
+                                                        />
+                                                    </View>
+                                                </View>
+                                            );
+                                        })}
+                                    </View>
                                 )}
 
                                 <View style={styles.totalCard}>
-                                    <Text style={styles.totalText}>
-                                        Total Expenses
+                                    <Text style={styles.totalLabel}>
+                                        Total expenses
                                     </Text>
-                                    <Text style={styles.totalText}>
+
+                                    <Text style={styles.totalAmount}>
                                         {totalExpenses.toFixed(2)}{" "}
                                         {currency || "EUR"}
                                     </Text>
@@ -1029,52 +1096,105 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
     summaryCard: {
+        minHeight: 68,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        padding: 14,
-        backgroundColor: "#f2f2f2",
-        borderRadius: 10,
-        marginBottom: 10,
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.md,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.sm,
     },
     summaryName: {
-        fontSize: 16,
-        fontWeight: "bold",
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
     balance: {
-        fontWeight: "bold",
+        fontSize: theme.fontSize.body,
+        fontWeight: "800",
     },
     positive: {
-        color: "green",
+        color: theme.colors.success,
     },
     negative: {
-        color: "red",
+        color: theme.colors.danger,
     },
     totalCard: {
+        minHeight: 72,
         flexDirection: "row",
+        alignItems: "center",
         justifyContent: "space-between",
-        padding: 16,
-        backgroundColor: "#dbeafe",
-        borderRadius: 10,
-        marginTop: 12,
+        gap: theme.spacing.md,
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.md,
+        backgroundColor: theme.colors.primarySoft,
+        borderRadius: theme.radius.lg,
+        marginTop: theme.spacing.md,
     },
-    totalText: {
-        fontSize: 17,
-        fontWeight: "bold",
+    totalLabel: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    totalAmount: {
+        color: theme.colors.primary,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "800",
     },
     debtCard: {
-        padding: 14,
-        backgroundColor: "#fff7ed",
-        borderRadius: 10,
-        marginBottom: 10,
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.sm,
+    },
+    debtHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: theme.spacing.md,
+    },
+    debtRoute: {
+        flex: 1,
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.body,
     },
     debtName: {
-        fontWeight: "bold",
+        color: theme.colors.text,
+        fontWeight: "700",
     },
     debtAmount: {
-        color: "#ea580c",
-        fontWeight: "bold",
-        marginTop: 6,
+        color: theme.colors.danger,
+        fontSize: theme.fontSize.body,
+        fontWeight: "800",
+    },
+    debtCaption: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.caption,
+        marginTop: theme.spacing.sm,
+    },
+    settleButton: {
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+        marginTop: theme.spacing.md,
+    },
+    settleButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    settleButtonDisabled: {
+        opacity: 0.6,
+    },
+    settleButtonText: {
+        color: "#FFFFFF",
+        fontWeight: "700",
     },
     memberActions: {
         alignItems: "flex-end",
@@ -1085,9 +1205,6 @@ const styles = StyleSheet.create({
         paddingTop: 20,
         borderTopWidth: 1,
         borderTopColor: "#ddd",
-    },
-    settleButton: {
-        marginTop: 10,
     },
     listContainer: {
         flex: 1,
@@ -1260,6 +1377,52 @@ const styles = StyleSheet.create({
         color: theme.colors.muted,
         fontSize: 24,
         marginLeft: theme.spacing.sm,
+    },
+    balanceStatus: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.caption,
+        marginTop: theme.spacing.xs,
+    },
+    neutral: {
+        color: theme.colors.muted,
+    },
+    spendingCard: {
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        gap: theme.spacing.lg,
+    },
+    spendingHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: theme.spacing.md,
+    },
+
+    spendingCategory: {
+        flex: 1,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "700",
+    },
+    spendingAmount: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "600",
+    },
+    spendingTrack: {
+        height: 6,
+        overflow: "hidden",
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.border,
+        marginTop: theme.spacing.sm,
+    },
+    spendingFill: {
+        height: "100%",
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.primary,
     },
 });
 
