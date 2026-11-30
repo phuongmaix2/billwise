@@ -7,6 +7,7 @@ import {
     Text,
     View,
     Alert,
+    Pressable,
 } from "react-native";
 import {
     Stack,
@@ -15,6 +16,7 @@ import {
     router,
 } from "expo-router";
 import { apiRequest } from "../../../../services/api";
+import { theme } from "../../../../theme";
 
 type ExpenseShareResponse = {
     participantUsername: string;
@@ -172,7 +174,10 @@ export default function ExpenseDetailScreen() {
             />
 
             <View style={styles.card}>
-                <Text style={styles.title}>
+                <Text
+                    style={styles.title}
+                    numberOfLines={2}
+                >
                     {expense.description}
                 </Text>
 
@@ -181,17 +186,53 @@ export default function ExpenseDetailScreen() {
                     {expense.currency}
                 </Text>
 
-                <Text>Paid by: {expense.payerUsername}</Text>
-                <Text>Category: {expense.category}</Text>
-                <Text>Date: {expense.expenseDate}</Text>
-                <Text>Created by: {expense.creatorUsername}</Text>
+                <View style={styles.divider} />
+
+                <View style={styles.details}>
+                    <View style={styles.infoRow}>
+                        <Text style={styles.infoLabel}>Paid by</Text>
+                        <Text style={styles.infoValue}>
+                            {expense.payerUsername}
+                        </Text>
+                    </View>
+
+                    <View style={styles.infoRow}>
+                        <Text style={styles.infoLabel}>Category</Text>
+                        <Text style={styles.infoValue}>
+                            {expense.category.charAt(0) +
+                                expense.category
+                                    .slice(1)
+                                    .toLowerCase()}
+                        </Text>
+                    </View>
+
+                    <View style={styles.infoRow}>
+                        <Text style={styles.infoLabel}>Date</Text>
+                        <Text style={styles.infoValue}>
+                            {expense.expenseDate}
+                        </Text>
+                    </View>
+
+                    <View style={styles.infoRow}>
+                        <Text style={styles.infoLabel}>
+                            Created by
+                        </Text>
+                        <Text style={styles.infoValue}>
+                            {expense.creatorUsername}
+                        </Text>
+                    </View>
+                </View>
             </View>
 
             {expense.canEdit && (
                 <View style={styles.actions}>
-                    <Button
-                        title="Edit Expense"
+                    <Pressable
                         disabled={isDeleting}
+                        style={({ pressed }) => [
+                            styles.primaryButton,
+                            pressed && styles.buttonPressed,
+                            isDeleting && styles.buttonDisabled,
+                        ]}
                         onPress={() =>
                             router.push({
                                 pathname: "/groups/addExpense",
@@ -202,45 +243,103 @@ export default function ExpenseDetailScreen() {
                                 },
                             })
                         }
-                    />
+                    >
+                        <Text style={styles.primaryButtonText}>
+                            Edit expense
+                        </Text>
+                    </Pressable>
 
-                    {isDeleting ? (
-                        <ActivityIndicator color="#dc2626" />
-                    ) : (
-                        <Button
-                            title="Delete Expense"
-                            color="#dc2626"
-                            onPress={confirmDeleteExpense}
-                        />
-                    )}
+                    <Pressable
+                        disabled={isDeleting}
+                        style={({ pressed }) => [
+                            styles.deleteButton,
+                            pressed && styles.buttonPressed,
+                            isDeleting && styles.buttonDisabled,
+                        ]}
+                        onPress={confirmDeleteExpense}
+                    >
+                        {isDeleting ? (
+                            <ActivityIndicator
+                                color={theme.colors.danger}
+                            />
+                        ) : (
+                            <Text style={styles.deleteButtonText}>
+                                Delete expense
+                            </Text>
+                        )}
+                    </Pressable>
                 </View>
             )}
 
-            <Text style={styles.sectionTitle}>
-                Split details
-            </Text>
+            <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>
+                    Split details
+                </Text>
 
-            {expense.shares.map((share) => (
-                <View
-                    key={share.participantUsername}
-                    style={styles.shareRow}
-                >
-                    <Text>{share.participantUsername}</Text>
+                <Text style={styles.sectionMeta}>
+                    {expense.shares.length}{" "}
+                    {expense.shares.length === 1
+                        ? "person"
+                        : "people"}
+                </Text>
+            </View>
 
-                    <Text style={styles.shareAmount}>
-                        {Number(share.shareAmount).toFixed(2)}{" "}
-                        {expense.currency}
-                    </Text>
-                </View>
-            ))}
+            <View style={styles.sharesCard}>
+                {expense.shares.map((share, index) => (
+                    <View key={share.participantUsername}>
+                        <View style={styles.shareRow}>
+                            <View>
+                                <Text style={styles.shareName}>
+                                    {share.participantUsername}
+                                </Text>
+                            </View>
+
+                            <Text style={styles.shareAmount}>
+                                {Number(
+                                    share.shareAmount
+                                ).toFixed(2)}{" "}
+                                {expense.currency}
+                            </Text>
+                        </View>
+
+                        {index < expense.shares.length - 1 ? (
+                            <View style={styles.shareDivider} />
+                        ) : null}
+                    </View>
+                ))}
+            </View>
         </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
-        padding: 16,
-        gap: 12,
+        padding: theme.spacing.lg,
+        paddingBottom: theme.spacing.xxl,
+        gap: theme.spacing.lg,
+        backgroundColor: theme.colors.background,
+    },
+
+    card: {
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+    },
+
+    title: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "800",
+        marginTop: theme.spacing.xs,
+    },
+
+    amount: {
+        color: theme.colors.primary,
+        fontSize: theme.fontSize.title,
+        fontWeight: "800",
+        marginTop: theme.spacing.md,
     },
     center: {
         flex: 1,
@@ -249,41 +348,112 @@ const styles = StyleSheet.create({
         padding: 24,
         gap: 12,
     },
-    card: {
-        backgroundColor: "#f3f4f6",
-        borderRadius: 12,
-        padding: 16,
-        gap: 6,
-    },
-    title: {
-        fontSize: 22,
-        fontWeight: "700",
-    },
-    amount: {
-        fontSize: 20,
-        fontWeight: "700",
-        marginBottom: 8,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: "700",
-        marginTop: 8,
-    },
-    shareRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        backgroundColor: "#f3f4f6",
-        borderRadius: 10,
-        padding: 14,
-    },
-    shareAmount: {
-        fontWeight: "700",
-    },
     error: {
         color: "#b91c1c",
         textAlign: "center",
     },
     actions: {
-        gap: 8,
+        gap: theme.spacing.sm,
     },
+    primaryButton: {
+        minHeight: 50,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    primaryButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    deleteButton: {
+        minHeight: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.dangerSoft,
+    },
+    deleteButtonText: {
+        color: theme.colors.danger,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    buttonPressed: {
+        opacity: 0.75,
+    },
+    buttonDisabled: {
+        opacity: 0.5,
+    },
+    divider: {
+        height: 1,
+        backgroundColor: theme.colors.border,
+        marginVertical: theme.spacing.lg,
+    },
+    details: {
+        gap: theme.spacing.md,
+    },
+    infoRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: theme.spacing.lg,
+    },
+    infoLabel: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+    },
+    infoValue: {
+        flex: 1,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "600",
+        textAlign: "right",
+    },
+    sectionHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+    },
+
+    sectionTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "800",
+    },
+    sectionMeta: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+    },
+    sharesCard: {
+        overflow: "hidden",
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+    },
+    shareRow: {
+        minHeight: 68,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: theme.spacing.lg,
+        paddingVertical: theme.spacing.md,
+    },
+    shareName: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    shareAmount: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    shareDivider: {
+        height: 1,
+        marginLeft: theme.spacing.lg,
+        backgroundColor: theme.colors.border,
+    },
+
 });
