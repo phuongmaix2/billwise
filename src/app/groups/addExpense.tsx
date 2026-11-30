@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Button,
     ScrollView,
     StyleSheet,
     Text,
     TextInput,
     View,
     Platform,
+    KeyboardAvoidingView,
+    Pressable,
 } from "react-native";
 import {
     router,
@@ -18,6 +19,7 @@ import {
 
 import { apiRequest } from "../../services/api";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { theme } from "../../theme";
 
 type GroupMemberResponse = {
     userId: number;
@@ -300,213 +302,590 @@ export default function AddExpenseScreen() {
         }
     };
 
+    const numericDisplayAmount = Number(
+        amount.replace(",", ".")
+    );
+
+    const equalShare =
+        Number.isFinite(numericDisplayAmount) &&
+            participants.length > 0
+            ? numericDisplayAmount / participants.length
+            : 0;
+
     if (isLoading) {
         return (
             <View style={styles.center}>
                 <Stack.Screen
                     options={{
                         title: isEditing
-                            ? "Edit Expense"
-                            : "Add Expense",
+                            ? "Edit expense"
+                            : "Add expense",
+                        headerShadowVisible: false,
+                        headerStyle: {
+                            backgroundColor:
+                                theme.colors.background,
+                        },
                     }}
                 />
-                <ActivityIndicator size="large" color="#2563eb" />
-                <Text style={styles.loadingText}>Loading members...</Text>
+
+                <ActivityIndicator
+                    size="large"
+                    color={theme.colors.primary}
+                />
+                <Text style={styles.loadingText}>
+                    Loading expense...
+                </Text>
             </View>
         );
     }
 
     return (
-        <ScrollView
+        <KeyboardAvoidingView
             style={styles.container}
-            contentContainerStyle={styles.content}
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardShouldPersistTaps="handled"
+            behavior={
+                Platform.OS === "ios"
+                    ? "padding"
+                    : undefined
+            }
         >
-            <Stack.Screen options={{ title: "Add Expense" }} />
-
-            <Text style={styles.groupName}>{name}</Text>
-            <Text style={styles.currency}>
-                Currency: {currency || "EUR"}
-            </Text>
-
-            <TextInput
-                style={styles.input}
-                placeholder="Description"
-                value={description}
-                onChangeText={setDescription}
+            <Stack.Screen
+                options={{
+                    title: isEditing
+                        ? "Edit expense"
+                        : "Add expense",
+                    headerShadowVisible: false,
+                    headerStyle: {
+                        backgroundColor:
+                            theme.colors.background,
+                    },
+                }}
             />
 
-            <TextInput
-                style={styles.input}
-                placeholder={`Amount (${currency || "EUR"})`}
-                keyboardType="decimal-pad"
-                value={amount}
-                onChangeText={setAmount}
-            />
+            <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={styles.content}
+                contentInsetAdjustmentBehavior="automatic"
+                keyboardShouldPersistTaps="handled"
+            >
+                {name ? (
+                    <Text style={styles.groupName}>
+                        {name}
+                    </Text>
+                ) : null}
 
-            <Text style={styles.label}>Expense date</Text>
-
-            {Platform.OS === "android" && (
-                <Button
-                    title={formatExpenseDate(expenseDate)}
-                    onPress={() => setShowDatePicker(true)}
+                <Text style={styles.label}>Title</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder="For example: Pizza lunch"
+                    placeholderTextColor={theme.colors.muted}
+                    value={description}
+                    onChangeText={setDescription}
                 />
-            )}
 
-            {(showDatePicker || Platform.OS === "ios") && (
-                <DateTimePicker
-                    value={expenseDate}
-                    mode="date"
-                    display={
-                        Platform.OS === "ios" ? "compact" : "default"
-                    }
-                    maximumDate={new Date()}
-                    onChange={(_, selectedDate) => {
-                        setShowDatePicker(false);
+                <Text style={styles.label}>Amount</Text>
+                <TextInput
+                    style={styles.input}
+                    placeholder={`0.00 ${currency || "EUR"}`}
+                    placeholderTextColor={theme.colors.muted}
+                    keyboardType="decimal-pad"
+                    value={amount}
+                    onChangeText={setAmount}
+                />
 
-                        if (selectedDate) {
-                            setExpenseDate(selectedDate);
+                <Text style={styles.label}>Expense date</Text>
+
+                {Platform.OS === "android" ? (
+                    <Pressable
+                        style={styles.dateButton}
+                        onPress={() =>
+                            setShowDatePicker(true)
                         }
+                    >
+                        <Text style={styles.dateButtonText}>
+                            {formatExpenseDate(expenseDate)}
+                        </Text>
+                    </Pressable>
+                ) : null}
+
+                {(showDatePicker ||
+                    Platform.OS === "ios") && (
+                        <View style={styles.datePicker}>
+                            <DateTimePicker
+                                value={expenseDate}
+                                mode="date"
+                                display={
+                                    Platform.OS === "ios"
+                                        ? "compact"
+                                        : "default"
+                                }
+                                maximumDate={new Date()}
+                                onChange={(_, selectedDate) => {
+                                    setShowDatePicker(false);
+
+                                    if (selectedDate) {
+                                        setExpenseDate(
+                                            selectedDate
+                                        );
+                                    }
+                                }}
+                            />
+                        </View>
+                    )}
+
+                <Text style={styles.label}>Paid by</Text>
+                <View style={styles.chipGroup}>
+                    {members.map((member) => {
+                        const selected =
+                            payerUsername === member.username;
+
+                        return (
+                            <Pressable
+                                key={member.userId}
+                                style={[
+                                    styles.chip,
+                                    selected &&
+                                    styles.selectedChip,
+                                ]}
+                                onPress={() =>
+                                    setPayerUsername(
+                                        member.username
+                                    )
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.chipText,
+                                        selected &&
+                                        styles.selectedChipText,
+                                    ]}
+                                >
+                                    {member.username}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+
+                <Text style={styles.label}>Category</Text>
+                <View style={styles.chipGroup}>
+                    {categories.map((item) => {
+                        const selected = category === item;
+
+                        return (
+                            <Pressable
+                                key={item}
+                                style={[
+                                    styles.chip,
+                                    selected &&
+                                    styles.selectedChip,
+                                ]}
+                                onPress={() =>
+                                    setCategory(item)
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.chipText,
+                                        selected &&
+                                        styles.selectedChipText,
+                                    ]}
+                                >
+                                    {item}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+
+                <Text style={styles.label}>Split method</Text>
+                <View style={styles.segmentedControl}>
+                    {splitMethods.map((item) => {
+                        const selected =
+                            splitMethod === item;
+
+                        const label =
+                            item === "EQUAL"
+                                ? "Equally"
+                                : item === "PERCENTAGE"
+                                    ? "Percent"
+                                    : "Amount";
+
+                        return (
+                            <Pressable
+                                key={item}
+                                style={[
+                                    styles.segment,
+                                    selected &&
+                                    styles.selectedSegment,
+                                ]}
+                                onPress={() =>
+                                    setSplitMethod(item)
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.segmentText,
+                                        selected &&
+                                        styles.selectedSegmentText,
+                                    ]}
+                                >
+                                    {label}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
+                </View>
+
+                <Text style={styles.label}>
+                    Split between
+                </Text>
+
+                <View style={styles.participantList}>
+                    {members.map((member) => {
+                        const selected =
+                            participants.includes(
+                                member.username
+                            );
+
+                        return (
+                            <View
+                                key={member.userId}
+                                style={styles.participantRow}
+                            >
+                                <Pressable
+                                    style={
+                                        styles.participantIdentity
+                                    }
+                                    onPress={() =>
+                                        toggleParticipant(
+                                            member.username
+                                        )
+                                    }
+                                >
+                                    <View
+                                        style={[
+                                            styles.checkbox,
+                                            selected &&
+                                            styles.checkedBox,
+                                        ]}
+                                    >
+                                        {selected ? (
+                                            <Text
+                                                style={
+                                                    styles.checkmark
+                                                }
+                                            >
+                                                ✓
+                                            </Text>
+                                        ) : null}
+                                    </View>
+
+                                    <Text
+                                        style={
+                                            styles.participantName
+                                        }
+                                    >
+                                        {member.username}
+                                    </Text>
+                                </Pressable>
+
+                                {selected &&
+                                    splitMethod === "EQUAL" ? (
+                                    <Text
+                                        style={
+                                            styles.shareAmount
+                                        }
+                                    >
+                                        {equalShare.toFixed(2)}{" "}
+                                        {currency || "EUR"}
+                                    </Text>
+                                ) : null}
+
+                                {selected &&
+                                    splitMethod !== "EQUAL" ? (
+                                    <TextInput
+                                        style={
+                                            styles.shareInput
+                                        }
+                                        placeholder={
+                                            splitMethod ===
+                                                "PERCENTAGE"
+                                                ? "%"
+                                                : currency ||
+                                                "EUR"
+                                        }
+                                        placeholderTextColor={
+                                            theme.colors.muted
+                                        }
+                                        keyboardType="decimal-pad"
+                                        value={
+                                            splitValues[
+                                            member.username
+                                            ] ?? ""
+                                        }
+                                        onChangeText={(text) =>
+                                            setSplitValues(
+                                                (current) => ({
+                                                    ...current,
+                                                    [member.username]:
+                                                        text,
+                                                })
+                                            )
+                                        }
+                                    />
+                                ) : null}
+                            </View>
+                        );
+                    })}
+                </View>
+
+                <Text style={styles.helper}>
+                    {participants.length} of {members.length} selected
+                </Text>
+
+                {error ? (
+                    <View style={styles.errorCard}>
+                        <Text style={styles.error}>
+                            {error}
+                        </Text>
+                    </View>
+                ) : null}
+            </ScrollView>
+
+            <View style={styles.bottomAction}>
+                <Pressable
+                    disabled={isCreating}
+                    style={({ pressed }) => [
+                        styles.saveButton,
+                        pressed &&
+                        styles.saveButtonPressed,
+                        isCreating &&
+                        styles.disabledButton,
+                    ]}
+                    onPress={() => {
+                        void saveExpense();
                     }}
-                />
-            )}
-
-            <Text style={styles.label}>Paid by</Text>
-
-            {members.map((member) => (
-                <View key={member.userId} style={styles.option}>
-                    <Button
-                        title={`${payerUsername === member.username ? "✓ " : ""}${member.username}`}
-                        onPress={() => setPayerUsername(member.username)}
-                    />
-                </View>
-            ))}
-
-            <Text style={styles.label}>Category</Text>
-
-            {categories.map((item) => (
-                <View key={item} style={styles.option}>
-                    <Button
-                        title={`${category === item ? "✓ " : ""}${item}`}
-                        onPress={() => setCategory(item)}
-                    />
-                </View>
-            ))}
-
-            <Text style={styles.label}>Split between</Text>
-
-            {members.map((member) => (
-                <View key={member.userId} style={styles.option}>
-                    <Button
-                        title={`${participants.includes(member.username) ? "✓ " : ""}${member.username}`}
-                        onPress={() => toggleParticipant(member.username)}
-                    />
-                </View>
-            ))}
-
-            <Text style={styles.helper}>
-                {participants.length} of {members.length} selected
-            </Text>
-
-            <Text style={styles.label}>Split method</Text>
-
-            {splitMethods.map((item) => (
-                <View key={item} style={styles.option}>
-                    <Button
-                        title={`${splitMethod === item ? "✓ " : ""}${item}`}
-                        onPress={() => setSplitMethod(item)}
-                    />
-                </View>
-            ))}
-
-            {splitMethod !== "EQUAL" &&
-                participants.map((username) => (
-                    <TextInput
-                        key={username}
-                        style={styles.input}
-                        placeholder={`${username} (${splitMethod === "PERCENTAGE" ? "%" : currency || "EUR"})`}
-                        keyboardType="decimal-pad"
-                        value={splitValues[username] ?? ""}
-                        onChangeText={(text) =>
-                            setSplitValues((current) => ({
-                                ...current,
-                                [username]: text,
-                            }))
-                        }
-                    />
-                ))}
-
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-
-            {isCreating ? (
-                <ActivityIndicator size="large" color="#2563eb" />
-            ) : (
-                <Button
-                    title={
-                        isEditing
-                            ? "Save Changes"
-                            : "Create Expense"
-                    }
-                    onPress={saveExpense}
-                />
-            )}
-        </ScrollView>
+                >
+                    {isCreating ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.saveButtonText}>
+                            {isEditing
+                                ? "Save changes"
+                                : "Save expense"}
+                        </Text>
+                    )}
+                </Pressable>
+            </View>
+        </KeyboardAvoidingView>
     );
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#fff",
+        backgroundColor: theme.colors.background,
+    },
+    scroll: {
+        flex: 1,
     },
     content: {
-        paddingHorizontal: 20,
-        paddingTop: 16,
-        paddingBottom: 40,
+        padding: theme.spacing.lg,
+        paddingBottom: theme.spacing.xl,
     },
     center: {
         flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#fff",
+        backgroundColor: theme.colors.background,
     },
     loadingText: {
-        marginTop: 12,
+        color: theme.colors.muted,
+        marginTop: theme.spacing.md,
     },
     groupName: {
-        fontSize: 22,
-        fontWeight: "bold",
-        marginBottom: 4,
-    },
-    currency: {
-        color: "#666",
-        marginBottom: 20,
-    },
-    input: {
-        borderWidth: 1,
-        borderColor: "#ccc",
-        borderRadius: 8,
-        padding: 12,
-        marginBottom: 12,
-        backgroundColor: "#fff",
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginBottom: theme.spacing.lg,
     },
     label: {
-        fontSize: 17,
-        fontWeight: "bold",
-        marginTop: 12,
-        marginBottom: 8,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "700",
+        marginBottom: theme.spacing.sm,
+        marginTop: theme.spacing.md,
     },
-    option: {
-        marginBottom: 6,
+    input: {
+        minHeight: 52,
+        paddingHorizontal: theme.spacing.md,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+    },
+    dateButton: {
+        minHeight: 52,
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.md,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+    },
+    dateButtonText: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+    },
+    datePicker: {
+        alignItems: "flex-start",
+        minHeight: 44,
+    },
+    chipGroup: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: theme.spacing.sm,
+    },
+    chip: {
+        minHeight: 40,
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.md,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.surface,
+    },
+    selectedChip: {
+        borderColor: theme.colors.primary,
+        backgroundColor: theme.colors.primary,
+    },
+    chipText: {
+        color: theme.colors.text,
+        fontWeight: "600",
+    },
+    selectedChipText: {
+        color: "#FFFFFF",
+    },
+    segmentedControl: {
+        flexDirection: "row",
+        padding: 4,
+        borderRadius: theme.radius.md,
+        backgroundColor: "#E9EDF5",
+    },
+    segment: {
+        flex: 1,
+        minHeight: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.sm,
+    },
+    selectedSegment: {
+        backgroundColor: theme.colors.surface,
+    },
+    segmentText: {
+        color: theme.colors.muted,
+        fontWeight: "600",
+    },
+    selectedSegmentText: {
+        color: theme.colors.text,
+        fontWeight: "700",
+    },
+    participantList: {
+        overflow: "hidden",
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.colors.surface,
+    },
+    participantRow: {
+        minHeight: 58,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: theme.spacing.md,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+    },
+    participantIdentity: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+    },
+    checkbox: {
+        width: 22,
+        height: 22,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: 4,
+        marginRight: theme.spacing.md,
+    },
+    checkedBox: {
+        borderColor: theme.colors.primary,
+        backgroundColor: theme.colors.primary,
+    },
+    checkmark: {
+        color: "#FFFFFF",
+        fontSize: 14,
+        fontWeight: "800",
+    },
+    participantName: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "600",
+    },
+    shareAmount: {
+        color: theme.colors.text,
+        fontWeight: "700",
+    },
+    shareInput: {
+        width: 90,
+        minHeight: 40,
+        paddingHorizontal: theme.spacing.sm,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.sm,
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        textAlign: "right",
     },
     helper: {
-        color: "#666",
-        marginTop: 4,
-        marginBottom: 12,
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginTop: theme.spacing.sm,
+    },
+    errorCard: {
+        padding: theme.spacing.md,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.dangerSoft,
+        marginTop: theme.spacing.lg,
     },
     error: {
-        color: "red",
-        marginBottom: 12,
+        color: theme.colors.danger,
+    },
+    bottomAction: {
+        paddingHorizontal: theme.spacing.lg,
+        paddingTop: theme.spacing.sm,
+        paddingBottom: theme.spacing.lg,
+        backgroundColor: theme.colors.background,
+    },
+    saveButton: {
+        minHeight: 52,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    saveButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    disabledButton: {
+        opacity: 0.6,
+    },
+    saveButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
 });
