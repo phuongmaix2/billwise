@@ -9,9 +9,15 @@ import {
     TextInput,
     Alert,
     Pressable,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    ScrollView,
 } from "react-native";
 import { Stack, useLocalSearchParams, router, useFocusEffect } from "expo-router";
 import { apiRequest } from "../../services/api";
+import { theme } from "../../theme";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type ExpenseResponse = {
     id: number,
@@ -138,6 +144,10 @@ export default function GroupDetailsScreen() {
         useState(false);
     const [settlingDebtKey, setSettlingDebtKey] =
         useState<string | null>(null);
+    const [
+        isMembersModalVisible,
+        setIsMembersModalVisible,
+    ] = useState(false);
 
     const loadGroupData = useCallback(async () => {
         if (!id) {
@@ -495,7 +505,32 @@ export default function GroupDetailsScreen() {
     return (
         <View style={styles.container}>
             <Stack.Screen
-                options={{ title: name || "Group Details" }}
+                options={{
+                    title: name || "Group",
+                    headerBackTitle: "Groups",
+                    headerShadowVisible: false,
+                    headerStyle: {
+                        backgroundColor: theme.colors.background,
+                    },
+                    headerRight: () => (
+                        <Pressable
+                            style={styles.headerMembersButton}
+                            onPress={() =>
+                                setIsMembersModalVisible(true)
+                            }
+                        >
+                            <Text
+                                style={
+                                    styles.headerMembersButtonText
+                                }
+                            >
+                                {isCurrentUserOwner
+                                    ? "Add friend"
+                                    : "Members"}
+                            </Text>
+                        </Pressable>
+                    ),
+                }}
             />
             <FlatList
                 data={activeTab === "EXPENSES" ? expenses : []}
@@ -503,115 +538,55 @@ export default function GroupDetailsScreen() {
                 contentContainerStyle={styles.list}
                 keyExtractor={(item) => item.id.toString()}
                 keyboardShouldPersistTaps="handled"
+                style={styles.listContainer}
                 ListHeaderComponent={
                     <View>
                         <View style={styles.tabs}>
-                            <View style={styles.tabButton}>
-                                <Button
-                                    title="Expenses"
-                                    color={
-                                        activeTab === "EXPENSES"
-                                            ? "#2563eb"
-                                            : "#777"
-                                    }
-                                    onPress={() => setActiveTab("EXPENSES")}
-                                />
-                            </View>
+                            <Pressable
+                                style={[
+                                    styles.tab,
+                                    activeTab === "EXPENSES" &&
+                                    styles.activeTab,
+                                ]}
+                                onPress={() =>
+                                    setActiveTab("EXPENSES")
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.tabText,
+                                        activeTab === "EXPENSES" &&
+                                        styles.activeTabText,
+                                    ]}
+                                >
+                                    Expenses
+                                </Text>
+                            </Pressable>
 
-                            <View style={styles.tabButton}>
-                                <Button
-                                    title="Summary"
-                                    color={
-                                        activeTab === "SUMMARY"
-                                            ? "#2563eb"
-                                            : "#777"
-                                    }
-                                    onPress={() => setActiveTab("SUMMARY")}
-                                />
-                            </View>
+                            <Pressable
+                                style={[
+                                    styles.tab,
+                                    activeTab === "SUMMARY" &&
+                                    styles.activeTab,
+                                ]}
+                                onPress={() =>
+                                    setActiveTab("SUMMARY")
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.tabText,
+                                        activeTab === "SUMMARY" &&
+                                        styles.activeTabText,
+                                    ]}
+                                >
+                                    Summary
+                                </Text>
+                            </Pressable>
                         </View>
 
                         {activeTab === "EXPENSES" ? (
                             <>
-                                <Text style={styles.sectionTitle}>Members</Text>
-
-                                <View style={styles.memberForm}>
-                                    <TextInput
-                                        style={styles.input}
-                                        placeholder="Username or email"
-                                        autoCapitalize="none"
-                                        autoCorrect={false}
-                                        value={memberIdentifier}
-                                        onChangeText={setMemberIdentifier}
-                                    />
-
-                                    {memberError ? (
-                                        <Text style={styles.memberError}>
-                                            {memberError}
-                                        </Text>
-                                    ) : null}
-
-                                    {isAddingMember ? (
-                                        <ActivityIndicator color="#2563eb" />
-                                    ) : (
-                                        <Button
-                                            title="Add Member"
-                                            onPress={addMember}
-                                        />
-                                    )}
-                                </View>
-
-                                {members.map((member) => (
-                                    <View key={member.userId} style={styles.member}>
-                                        <View>
-                                            <Text style={styles.memberName}>
-                                                {member.username}
-                                            </Text>
-                                            <Text style={styles.memberEmail}>
-                                                {member.email}
-                                            </Text>
-                                        </View>
-
-                                        <View style={styles.memberActions}>
-                                            <Text style={styles.role}>
-                                                {member.role}
-                                            </Text>
-
-                                            {isCurrentUserOwner &&
-                                                member.role !== "OWNER" ? (
-                                                removingMemberId === member.userId ? (
-                                                    <ActivityIndicator
-                                                        size="small"
-                                                        color="#dc2626"
-                                                    />
-                                                ) : (
-                                                    <Button
-                                                        title="Remove"
-                                                        color="#dc2626"
-                                                        onPress={() =>
-                                                            confirmRemoveMember(member)
-                                                        }
-                                                    />
-                                                )
-                                            ) : null}
-                                        </View>
-                                    </View>
-                                ))}
-
-                                <Button
-                                    title="+ Add Expense"
-                                    onPress={() =>
-                                        router.push({
-                                            pathname: "/groups/addExpense",
-                                            params: {
-                                                id,
-                                                name: name || "",
-                                                currency: currency || "EUR",
-                                            },
-                                        })
-                                    }
-                                />
-
                                 <Text style={styles.sectionTitle}>Expenses</Text>
                             </>
                         ) : (
@@ -652,9 +627,20 @@ export default function GroupDetailsScreen() {
                                 </Text>
 
                                 {debtSuggestions.length === 0 ? (
-                                    <Text style={styles.empty}>
-                                        Everyone is settled up.
-                                    </Text>
+                                    <View style={styles.settledCard}>
+                                        <View style={styles.settledIcon}>
+                                            <Text style={styles.settledIconText}>✓</Text>
+                                        </View>
+
+                                        <View style={styles.settledContent}>
+                                            <Text style={styles.settledTitle}>
+                                                All settled up
+                                            </Text>
+                                            <Text style={styles.settledSubtitle}>
+                                                No one owes anything right now.
+                                            </Text>
+                                        </View>
+                                    </View>
                                 ) : (
                                     debtSuggestions.map((debt, index) => (
                                         <View
@@ -825,6 +811,180 @@ export default function GroupDetailsScreen() {
                     </View>
                 )}
             />
+            {activeTab === "EXPENSES" && (
+                <View style={styles.bottomAction}>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.addExpenseButton,
+                            pressed &&
+                            styles.addExpenseButtonPressed,
+                        ]}
+                        onPress={() =>
+                            router.push({
+                                pathname: "/groups/addExpense",
+                                params: {
+                                    id,
+                                    name: name || "",
+                                    currency: currency || "EUR",
+                                },
+                            })
+                        }
+                    >
+                        <Text style={styles.addExpenseButtonText}>
+                            + Add expense
+                        </Text>
+                    </Pressable>
+                </View>
+            )}
+            <Modal
+                visible={isMembersModalVisible}
+                animationType="slide"
+                presentationStyle="pageSheet"
+                onRequestClose={() =>
+                    setIsMembersModalVisible(false)
+                }
+            >
+                <SafeAreaView style={styles.membersModal}>
+                    <KeyboardAvoidingView
+                        style={styles.membersModal}
+                        behavior={
+                            Platform.OS === "ios"
+                                ? "padding"
+                                : undefined
+                        }
+                    >
+                        <View style={styles.modalHeader}>
+                            <Pressable
+                                style={styles.modalCloseButton}
+                                onPress={() =>
+                                    setIsMembersModalVisible(false)
+                                }
+                            >
+                                <Text style={styles.modalCloseText}>
+                                    ×
+                                </Text>
+                            </Pressable>
+
+                            <Text style={styles.modalTitle}>
+                                Group members
+                            </Text>
+
+                            <View style={styles.modalPlaceholder} />
+                        </View>
+
+                        <ScrollView
+                            contentContainerStyle={
+                                styles.membersModalContent
+                            }
+                            keyboardShouldPersistTaps="handled"
+                        >
+                            {isCurrentUserOwner ? (
+                                <View style={styles.memberForm}>
+                                    <Text style={styles.label}>
+                                        Add a member
+                                    </Text>
+
+                                    <TextInput
+                                        style={styles.input}
+                                        placeholder="Username or email"
+                                        placeholderTextColor={
+                                            theme.colors.muted
+                                        }
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                        value={memberIdentifier}
+                                        onChangeText={
+                                            setMemberIdentifier
+                                        }
+                                    />
+
+                                    {memberError ? (
+                                        <Text
+                                            style={
+                                                styles.memberError
+                                            }
+                                        >
+                                            {memberError}
+                                        </Text>
+                                    ) : null}
+
+                                    {isAddingMember ? (
+                                        <ActivityIndicator
+                                            color={
+                                                theme.colors.primary
+                                            }
+                                        />
+                                    ) : (
+                                        <Pressable
+                                            style={
+                                                styles.modalPrimaryButton
+                                            }
+                                            onPress={() => {
+                                                void addMember();
+                                            }}
+                                        >
+                                            <Text
+                                                style={
+                                                    styles.modalPrimaryButtonText
+                                                }
+                                            >
+                                                Add member
+                                            </Text>
+                                        </Pressable>
+                                    )}
+                                </View>
+                            ) : null}
+
+                            {members.map((member) => (
+                                <View
+                                    key={member.userId}
+                                    style={styles.member}
+                                >
+                                    <View style={styles.memberInfo}>
+                                        <Text style={styles.memberName}>
+                                            {member.username}
+                                        </Text>
+                                        <Text style={styles.memberEmail}>
+                                            {member.email}
+                                        </Text>
+                                    </View>
+
+                                    <View style={styles.memberActions}>
+                                        <Text style={styles.role}>
+                                            {member.role}
+                                        </Text>
+
+                                        {isCurrentUserOwner &&
+                                            member.role !== "OWNER" ? (
+                                            removingMemberId ===
+                                                member.userId ? (
+                                                <ActivityIndicator
+                                                    size="small"
+                                                    color={
+                                                        theme.colors.danger
+                                                    }
+                                                />
+                                            ) : (
+                                                <Button
+                                                    title="Remove"
+                                                    color={
+                                                        theme.colors.danger
+                                                    }
+                                                    onPress={() =>
+                                                        confirmRemoveMember(
+                                                            member
+                                                        )
+                                                    }
+                                                />
+                                            )
+                                        ) : null}
+                                    </View>
+                                </View>
+                            ))}
+                        </ScrollView>
+                    </KeyboardAvoidingView>
+                </SafeAreaView>
+            </Modal>
         </View>
     );
 }
@@ -832,7 +992,7 @@ export default function GroupDetailsScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#fff",
+        backgroundColor: theme.colors.background,
     },
     center: {
         flex: 1,
@@ -860,10 +1020,12 @@ const styles = StyleSheet.create({
         marginTop: 30,
     },
     card: {
-        padding: 16,
-        backgroundColor: "#f2f2f2",
-        borderRadius: 10,
-        marginBottom: 12,
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.md,
     },
     expenseName: {
         fontSize: 18,
@@ -926,11 +1088,28 @@ const styles = StyleSheet.create({
     },
     tabs: {
         flexDirection: "row",
-        gap: 10,
-        marginBottom: 16,
+        padding: 4,
+        borderRadius: theme.radius.md,
+        backgroundColor: "#E9EDF5",
+        marginBottom: theme.spacing.lg,
     },
-    tabButton: {
+    tab: {
         flex: 1,
+        minHeight: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.sm,
+    },
+    activeTab: {
+        backgroundColor: theme.colors.surface,
+    },
+    tabText: {
+        color: theme.colors.muted,
+        fontWeight: "600",
+    },
+    activeTabText: {
+        color: theme.colors.text,
+        fontWeight: "700",
     },
     summaryCard: {
         flexDirection: "row",
@@ -1005,6 +1184,130 @@ const styles = StyleSheet.create({
     },
     settleButton: {
         marginTop: 10,
+    },
+    listContainer: {
+        flex: 1,
+    },
+    bottomAction: {
+        paddingHorizontal: theme.spacing.lg,
+        paddingTop: theme.spacing.sm,
+        paddingBottom: theme.spacing.lg,
+        backgroundColor: theme.colors.background,
+    },
+    addExpenseButton: {
+        minHeight: 52,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    addExpenseButtonPressed: {
+        backgroundColor: theme.colors.primaryPressed,
+    },
+    addExpenseButtonText: {
+        color: "#FFFFFF",
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    settledCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        padding: theme.spacing.lg,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.colors.successSoft,
+        marginBottom: theme.spacing.lg,
+    },
+    settledIcon: {
+        width: 36,
+        height: 36,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.success,
+        marginRight: theme.spacing.md,
+    },
+    settledIconText: {
+        color: "#FFFFFF",
+        fontSize: 20,
+        fontWeight: "800",
+    },
+    settledContent: {
+        flex: 1,
+    },
+    settledTitle: {
+        color: theme.colors.success,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+    settledSubtitle: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginTop: theme.spacing.xs,
+    },
+    headerMembersButton: {
+        paddingHorizontal: theme.spacing.xs,
+        paddingVertical: theme.spacing.xs,
+    },
+    headerMembersButtonText: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "600",
+    },
+    membersModal: {
+        flex: 1,
+        backgroundColor: theme.colors.background,
+    },
+    modalHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: theme.spacing.lg,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+    },
+    modalCloseButton: {
+        width: 40,
+        height: 40,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+    },
+    modalCloseText: {
+        color: theme.colors.text,
+        fontSize: 26,
+    },
+    modalTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.heading,
+        fontWeight: "800",
+    },
+    modalPlaceholder: {
+        width: 40,
+    },
+    membersModalContent: {
+        padding: theme.spacing.lg,
+    },
+    label: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.small,
+        fontWeight: "600",
+        marginBottom: theme.spacing.sm,
+    },
+    modalPrimaryButton: {
+        minHeight: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.primary,
+    },
+    modalPrimaryButtonText: {
+        color: "#FFFFFF",
+        fontWeight: "700",
+    },
+    memberInfo: {
+        flex: 1,
+        marginRight: theme.spacing.md,
     },
 });
 
