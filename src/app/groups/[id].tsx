@@ -746,23 +746,6 @@ export default function GroupDetailsScreen() {
                         </Text>
                     ) : undefined
                 }
-                ListFooterComponent={
-                    isCurrentUserOwner ? (
-                        <View style={styles.deleteGroupSection}>
-                            {isDeletingGroup ? (
-                                <ActivityIndicator
-                                    color="#dc2626"
-                                />
-                            ) : (
-                                <Button
-                                    title="Delete Group"
-                                    color="#dc2626"
-                                    onPress={confirmDeleteGroup}
-                                />
-                            )}
-                        </View>
-                    ) : undefined
-                }
                 renderItem={({ item }) => (
                     <Pressable
                         style={({ pressed }) => [
@@ -809,7 +792,6 @@ export default function GroupDetailsScreen() {
                                     {Number(item.amount).toFixed(2)}{" "}
                                     {item.currency}
                                 </Text>
-
                                 <Text style={styles.chevron}>›</Text>
                             </View>
                         </View>
@@ -845,9 +827,7 @@ export default function GroupDetailsScreen() {
                 visible={isMembersModalVisible}
                 animationType="slide"
                 presentationStyle="pageSheet"
-                onRequestClose={() =>
-                    setIsMembersModalVisible(false)
-                }
+                onRequestClose={() => setIsMembersModalVisible(false)}
             >
                 <SafeAreaView style={styles.membersModal}>
                     <KeyboardAvoidingView
@@ -861,9 +841,7 @@ export default function GroupDetailsScreen() {
                         <View style={styles.modalHeader}>
                             <Pressable
                                 style={styles.modalCloseButton}
-                                onPress={() =>
-                                    setIsMembersModalVisible(false)
-                                }
+                                onPress={() => setIsMembersModalVisible(false)}
                             >
                                 <Text style={styles.modalCloseText}>
                                     ×
@@ -878,9 +856,7 @@ export default function GroupDetailsScreen() {
                         </View>
 
                         <ScrollView
-                            contentContainerStyle={
-                                styles.membersModalContent
-                            }
+                            contentContainerStyle={styles.membersModalContent}
                             keyboardShouldPersistTaps="handled"
                         >
                             {isCurrentUserOwner ? (
@@ -889,50 +865,34 @@ export default function GroupDetailsScreen() {
                                         Add a member
                                     </Text>
 
+                                    <Text style={styles.formHelper}>
+                                        Invite someone using their username or email.
+                                    </Text>
+
                                     <TextInput
                                         style={styles.input}
                                         placeholder="Username or email"
-                                        placeholderTextColor={
-                                            theme.colors.muted
-                                        }
+                                        placeholderTextColor={theme.colors.muted}
                                         autoCapitalize="none"
                                         autoCorrect={false}
                                         value={memberIdentifier}
-                                        onChangeText={
-                                            setMemberIdentifier
-                                        }
+                                        onChangeText={setMemberIdentifier}
                                     />
 
                                     {memberError ? (
-                                        <Text
-                                            style={
-                                                styles.memberError
-                                            }
-                                        >
+                                        <Text style={styles.memberError}>
                                             {memberError}
                                         </Text>
                                     ) : null}
 
                                     {isAddingMember ? (
-                                        <ActivityIndicator
-                                            color={
-                                                theme.colors.primary
-                                            }
-                                        />
+                                        <ActivityIndicator color={theme.colors.primary} />
                                     ) : (
                                         <Pressable
-                                            style={
-                                                styles.modalPrimaryButton
-                                            }
-                                            onPress={() => {
-                                                void addMember();
-                                            }}
+                                            style={styles.modalPrimaryButton}
+                                            onPress={() => { void addMember(); }}
                                         >
-                                            <Text
-                                                style={
-                                                    styles.modalPrimaryButtonText
-                                                }
-                                            >
+                                            <Text style={styles.modalPrimaryButtonText}>
                                                 Add member
                                             </Text>
                                         </Pressable>
@@ -955,37 +915,84 @@ export default function GroupDetailsScreen() {
                                     </View>
 
                                     <View style={styles.memberActions}>
-                                        <Text style={styles.role}>
-                                            {member.role}
-                                        </Text>
+                                        <View style={styles.roleBadge}>
+                                            <Text style={styles.role}>
+                                                {member.role === "OWNER"
+                                                    ? "Owner"
+                                                    : "Member"}
+                                            </Text>
+                                        </View>
 
                                         {isCurrentUserOwner &&
                                             member.role !== "OWNER" ? (
-                                            removingMemberId ===
-                                                member.userId ? (
-                                                <ActivityIndicator
-                                                    size="small"
-                                                    color={
-                                                        theme.colors.danger
-                                                    }
-                                                />
-                                            ) : (
-                                                <Button
-                                                    title="Remove"
-                                                    color={
-                                                        theme.colors.danger
-                                                    }
-                                                    onPress={() =>
-                                                        confirmRemoveMember(
-                                                            member
-                                                        )
-                                                    }
-                                                />
-                                            )
+                                            <Pressable
+                                                disabled={removingMemberId !== null}
+                                                style={({ pressed }) => [
+                                                    styles.removeMemberButton,
+                                                    pressed &&
+                                                    styles.removeMemberButtonPressed,
+                                                    removingMemberId !== null &&
+                                                    styles.removeMemberButtonDisabled,
+                                                ]}
+                                                onPress={() =>
+                                                    confirmRemoveMember(member)
+                                                }
+                                            >
+                                                {removingMemberId === member.userId ? (
+                                                    <ActivityIndicator
+                                                        size="small"
+                                                        color={theme.colors.danger}
+                                                    />
+                                                ) : (
+                                                    <Text
+                                                        style={
+                                                            styles.removeMemberButtonText
+                                                        }
+                                                    >
+                                                        Remove
+                                                    </Text>
+                                                )}
+                                            </Pressable>
                                         ) : null}
                                     </View>
                                 </View>
                             ))}
+                            {isCurrentUserOwner ? (
+                                <View style={styles.deleteGroupSection}>
+                                    <Text style={styles.deleteGroupTitle}>
+                                        Delete group
+                                    </Text>
+
+                                    <Text style={styles.deleteGroupHelp}>
+                                        Permanently delete this group, its expenses,
+                                        and settlement history.
+                                    </Text>
+
+                                    <Pressable
+                                        disabled={isDeletingGroup}
+                                        style={({ pressed }) => [
+                                            styles.deleteGroupButton,
+                                            pressed &&
+                                            styles.deleteGroupButtonPressed,
+                                            isDeletingGroup &&
+                                            styles.deleteGroupButtonDisabled,
+                                        ]}
+                                        onPress={confirmDeleteGroup}
+                                    >
+                                        {isDeletingGroup ? (
+                                            <ActivityIndicator
+                                                color={theme.colors.danger}
+                                            />
+                                        ) : (
+                                            <Text
+                                                style={styles.deleteGroupButtonText}
+                                            >
+                                                Delete group
+                                            </Text>
+                                        )}
+                                    </Pressable>
+                                </View>
+                            ) : null}
                         </ScrollView>
                     </KeyboardAvoidingView>
                 </SafeAreaView>
@@ -1032,19 +1039,50 @@ const styles = StyleSheet.create({
     },
     member: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
-        padding: 14,
-        backgroundColor: "#eef4ff",
-        borderRadius: 10,
-        marginBottom: 10,
+        justifyContent: "space-between",
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.sm,
+    },
+    memberActions: {
+        alignItems: "flex-end",
+        gap: theme.spacing.sm,
+    },
+    roleBadge: {
+        paddingHorizontal: theme.spacing.sm,
+        paddingVertical: theme.spacing.xs,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.colors.primarySoft,
+    },
+    role: {
+        color: theme.colors.primary,
+        fontSize: theme.fontSize.caption,
+        fontWeight: "700",
+    },
+    removeMemberButton: {
+        minHeight: 36,
+        justifyContent: "center",
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.sm,
+        backgroundColor: theme.colors.dangerSoft,
+    },
+    removeMemberButtonPressed: {
+        opacity: 0.7,
+    },
+    removeMemberButtonDisabled: {
+        opacity: 0.5,
+    },
+    removeMemberButtonText: {
+        color: theme.colors.danger,
+        fontSize: theme.fontSize.small,
+        fontWeight: "700",
     },
     memberName: {
         fontSize: 16,
-        fontWeight: "bold",
-    },
-    role: {
-        color: "#2563eb",
         fontWeight: "bold",
     },
     memberEmail: {
@@ -1053,18 +1091,28 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     memberForm: {
-        padding: 14,
-        backgroundColor: "#f2f2f2",
-        borderRadius: 10,
-        marginBottom: 16,
+        padding: theme.spacing.lg,
+        backgroundColor: theme.colors.surface,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.lg,
+        marginBottom: theme.spacing.lg,
     },
     input: {
+        minHeight: 52,
+        paddingHorizontal: theme.spacing.md,
         borderWidth: 1,
-        borderColor: "#ccc",
-        borderRadius: 8,
-        padding: 12,
-        backgroundColor: "#fff",
-        marginBottom: 10,
+        borderColor: theme.colors.border,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.background,
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        marginBottom: theme.spacing.md,
+    },
+    formHelper: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        marginBottom: theme.spacing.md,
     },
     memberError: {
         color: "red",
@@ -1196,15 +1244,43 @@ const styles = StyleSheet.create({
         color: "#FFFFFF",
         fontWeight: "700",
     },
-    memberActions: {
-        alignItems: "flex-end",
-        gap: 6,
-    },
     deleteGroupSection: {
-        marginTop: 24,
-        paddingTop: 20,
+        paddingTop: theme.spacing.lg,
+        marginTop: theme.spacing.lg,
         borderTopWidth: 1,
-        borderTopColor: "#ddd",
+        borderTopColor: theme.colors.border,
+    },
+
+    deleteGroupTitle: {
+        color: theme.colors.text,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
+    },
+
+    deleteGroupHelp: {
+        color: theme.colors.muted,
+        fontSize: theme.fontSize.small,
+        lineHeight: 20,
+        marginTop: theme.spacing.xs,
+        marginBottom: theme.spacing.md,
+    },
+    deleteGroupButton: {
+        minHeight: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.dangerSoft,
+    },
+    deleteGroupButtonPressed: {
+        opacity: 0.7,
+    },
+    deleteGroupButtonDisabled: {
+        opacity: 0.5,
+    },
+    deleteGroupButtonText: {
+        color: theme.colors.danger,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
     listContainer: {
         flex: 1,
