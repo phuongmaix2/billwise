@@ -22,6 +22,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { exportGroupReport } from "../../features/group-report/groupReport";
 import { GroupReceipts } from "../../features/receipts/GroupReceipts";
 import { PaymentReminderButton } from "../../features/calendar-reminder/PaymentReminderButton";
+import { calculateDebts, DebtSuggestion } from "../../features/debts/calculateDebts";
 
 type ExpenseResponse = {
     id: number,
@@ -54,71 +55,11 @@ type SpendingReportItem = {
 };
 
 type GroupTab = "EXPENSES" | "SUMMARY" | "RECEIPTS";
-type DebtSuggestion = {
-    from: string;
-    to: string;
-    amount: number;
-};
 type UserResponse = {
     id: number;
     username: string;
     email: string;
 };
-
-function calculateDebts(
-    balances: BalanceResponse[]
-): DebtSuggestion[] {
-    const creditors = balances
-        .map((item) => ({
-            username: item.username,
-            amount: Number(item.balance),
-        }))
-        .filter((item) => item.amount > 0.005);
-
-    const debtors = balances
-        .map((item) => ({
-            username: item.username,
-            amount: -Number(item.balance),
-        }))
-        .filter((item) => item.amount > 0.005);
-
-    const debts: DebtSuggestion[] = [];
-
-    let debtorIndex = 0;
-    let creditorIndex = 0;
-
-    while (
-        debtorIndex < debtors.length &&
-        creditorIndex < creditors.length
-    ) {
-        const debtor = debtors[debtorIndex];
-        const creditor = creditors[creditorIndex];
-
-        const amount = Math.min(
-            debtor.amount,
-            creditor.amount
-        );
-
-        debts.push({
-            from: debtor.username,
-            to: creditor.username,
-            amount,
-        });
-
-        debtor.amount -= amount;
-        creditor.amount -= amount;
-
-        if (debtor.amount <= 0.005) {
-            debtorIndex += 1;
-        }
-
-        if (creditor.amount <= 0.005) {
-            creditorIndex += 1;
-        }
-    }
-
-    return debts;
-}
 
 export default function GroupDetailsScreen() {
     const { id, name, currency } = useLocalSearchParams<{

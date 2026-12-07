@@ -24,6 +24,12 @@
           "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera to photograph receipts.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2F6BEB"
+        }
       ]
     ],
     "experiments": {

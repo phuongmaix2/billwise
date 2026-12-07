@@ -1,5 +1,9 @@
 import { Stack } from "expo-router";
 
+import { configureNotificationHandler } from "../features/debt-notifications/debtNotifications";
+
+configureNotificationHandler();
+
 export default function RootLayout() {
     return (
         <Stack>

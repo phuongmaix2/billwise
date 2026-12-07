@@ -20,6 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "../../theme";
 import * as Haptics from "expo-haptics";
 import { BiometricLoginToggle } from "../../features/biometric-login/BiometricLoginToggle";
+import { DebtReminderToggle } from "../../features/debt-notifications/DebtReminderToggle";
+import { useDebtNotificationNavigation } from "../../features/debt-notifications/useDebtNotificationNavigation";
 
 type GroupResponse = {
     id: number;
@@ -41,6 +43,8 @@ export default function GroupsScreen() {
     const [isCreating, setIsCreating] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+
+    useDebtNotificationNavigation();
 
     const loadGroups = useCallback(async () => {
         setError("");
@@ -257,6 +261,7 @@ export default function GroupsScreen() {
                 )}
             />
             <View style={styles.footer}>
+                <DebtReminderToggle groups={groups} />
                 <BiometricLoginToggle />
 
                 <Pressable
