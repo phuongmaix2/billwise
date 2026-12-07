@@ -20,6 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { exportGroupReport } from "../../features/group-report/groupReport";
+import { GroupReceipts } from "../../features/receipts/GroupReceipts";
 
 type ExpenseResponse = {
     id: number,
@@ -51,7 +52,7 @@ type SpendingReportItem = {
     total: number;
 };
 
-type GroupTab = "EXPENSES" | "SUMMARY";
+type GroupTab = "EXPENSES" | "SUMMARY" | "RECEIPTS";
 type DebtSuggestion = {
     from: string;
     to: string;
@@ -581,12 +582,35 @@ export default function GroupDetailsScreen() {
                                     Summary
                                 </Text>
                             </Pressable>
+
+                            <Pressable
+                                style={[
+                                    styles.tab,
+                                    activeTab === "RECEIPTS" &&
+                                    styles.activeTab,
+                                ]}
+                                onPress={() =>
+                                    setActiveTab("RECEIPTS")
+                                }
+                            >
+                                <Text
+                                    style={[
+                                        styles.tabText,
+                                        activeTab === "RECEIPTS" &&
+                                        styles.activeTabText,
+                                    ]}
+                                >
+                                    Receipts
+                                </Text>
+                            </Pressable>
                         </View>
 
                         {activeTab === "EXPENSES" ? (
                             <>
                                 <Text style={styles.sectionTitle}>Expenses</Text>
                             </>
+                        ) : activeTab === "RECEIPTS" ? (
+                            <GroupReceipts groupId={id} />
                         ) : (
                             <>
                                 <Pressable

@@ -16,6 +16,14 @@
         {
           "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to log in."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos so you can attach receipts to a group.",
+          "cameraPermission": "Allow $(PRODUCT_NAME) to use the camera to photograph receipts.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
