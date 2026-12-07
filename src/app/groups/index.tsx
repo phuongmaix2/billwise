@@ -19,6 +19,7 @@ import { router, Stack, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { theme } from "../../theme";
 import * as Haptics from "expo-haptics";
+import { BiometricLoginToggle } from "../../features/biometric-login/BiometricLoginToggle";
 
 type GroupResponse = {
     id: number;
@@ -256,6 +257,8 @@ export default function GroupsScreen() {
                 )}
             />
             <View style={styles.footer}>
+                <BiometricLoginToggle />
+
                 <Pressable
                     disabled={isLoggingOut}
                     style={styles.logoutButton}
