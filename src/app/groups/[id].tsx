@@ -18,6 +18,8 @@ import { apiRequest } from "../../services/api";
 import { theme } from "../../theme";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { exportGroupReport } from "../../features/group-report/groupReport";
 
 type ExpenseResponse = {
     id: number,
@@ -142,6 +144,8 @@ export default function GroupDetailsScreen() {
         useState(false);
     const [settlingDebtKey, setSettlingDebtKey] =
         useState<string | null>(null);
+    const [isExportingReport, setIsExportingReport] =
+        useState(false);
     const [
         isMembersModalVisible,
         setIsMembersModalVisible,
@@ -415,6 +419,36 @@ export default function GroupDetailsScreen() {
         );
     };
 
+    const exportReport = async () => {
+        if (isExportingReport) {
+            return;
+        }
+
+        setIsExportingReport(true);
+
+        try {
+            await exportGroupReport({
+                groupName: name || "Group",
+                currency: currency || "EUR",
+                memberNames: members.map((member) => member.username),
+                expenses,
+                balances,
+                debts: calculateDebts(balances),
+                spending,
+                generatedBy: currentUser?.username,
+            });
+        } catch (caughtError) {
+            Alert.alert(
+                "Could not export report",
+                caughtError instanceof Error
+                    ? caughtError.message
+                    : "Please try again."
+            );
+        } finally {
+            setIsExportingReport(false);
+        }
+    };
+
     useFocusEffect(
         useCallback(() => {
             void loadGroupData();
@@ -555,6 +589,39 @@ export default function GroupDetailsScreen() {
                             </>
                         ) : (
                             <>
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={isExportingReport}
+                                    onPress={() => {
+                                        void exportReport();
+                                    }}
+                                    style={({ pressed }) => [
+                                        styles.exportButton,
+                                        pressed &&
+                                        styles.exportButtonPressed,
+                                        isExportingReport &&
+                                        styles.settleButtonDisabled,
+                                    ]}
+                                >
+                                    {isExportingReport ? (
+                                        <ActivityIndicator
+                                            size="small"
+                                            color={theme.colors.primary}
+                                        />
+                                    ) : (
+                                        <>
+                                            <MaterialCommunityIcons
+                                                name="file-pdf-box"
+                                                size={22}
+                                                color={theme.colors.primary}
+                                            />
+                                            <Text style={styles.exportButtonText}>
+                                                Export & share PDF report
+                                            </Text>
+                                        </>
+                                    )}
+                                </Pressable>
+
                                 <Text style={styles.sectionTitle}>
                                     Member Balances
                                 </Text>
@@ -1247,6 +1314,26 @@ const styles = StyleSheet.create({
         color: theme.colors.muted,
         fontSize: theme.fontSize.caption,
         marginTop: theme.spacing.sm,
+    },
+    exportButton: {
+        minHeight: 48,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: theme.spacing.sm,
+        borderWidth: 1,
+        borderColor: theme.colors.primary,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+        marginTop: theme.spacing.md,
+    },
+    exportButtonPressed: {
+        backgroundColor: theme.colors.primarySoft,
+    },
+    exportButtonText: {
+        color: theme.colors.primary,
+        fontSize: theme.fontSize.body,
+        fontWeight: "700",
     },
     settleButton: {
         minHeight: 44,
