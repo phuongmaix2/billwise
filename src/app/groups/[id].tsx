@@ -21,6 +21,7 @@ import * as Haptics from "expo-haptics";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { exportGroupReport } from "../../features/group-report/groupReport";
 import { GroupReceipts } from "../../features/receipts/GroupReceipts";
+import { PaymentReminderButton } from "../../features/calendar-reminder/PaymentReminderButton";
 
 type ExpenseResponse = {
     id: number,
@@ -774,6 +775,16 @@ export default function GroupDetailsScreen() {
                                                             </Text>
                                                         )}
                                                     </Pressable>
+                                                ) : null}
+
+                                                {debt.from === currentUser?.username ||
+                                                debt.to === currentUser?.username ? (
+                                                    <PaymentReminderButton
+                                                        debt={debt}
+                                                        currency={currency || "EUR"}
+                                                        groupName={name || "Group"}
+                                                        currentUsername={currentUser?.username}
+                                                    />
                                                 ) : null}
                                             </View>
                                         );
